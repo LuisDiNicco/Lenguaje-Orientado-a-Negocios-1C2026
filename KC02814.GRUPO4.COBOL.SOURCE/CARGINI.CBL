@@ -220,6 +220,10 @@
            END-IF
            IF WS-ENT-STOCK NOT NUMERIC
                MOVE 'N' TO WS-RESULTADO
+           ELSE
+               IF WS-ENT-STOCK = '000'
+                   MOVE 'N' TO WS-RESULTADO
+               END-IF
            END-IF.
       *
        PROCESAR-REGISTRO.
