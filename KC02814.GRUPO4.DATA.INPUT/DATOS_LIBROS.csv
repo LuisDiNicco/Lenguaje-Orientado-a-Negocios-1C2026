@@ -1,51 +1,15 @@
-CODIGO,TITULO,AUTOR,EDITORIAL,ANIO,CATEGORIA,STOCK,UBICACION
-LIB001,Programacion COBOL Moderna,Juan Perez,Editorial UNLAM,2025,Programacion,5,A-101
-LIB002,Base de Datos DB2 Fundamentos,Maria Gomez,IBM Press,2024,Base de Datos,3,B-202
-LIB003,Sistemas Operativos Mainframe,Carlos Ruiz,Editorial UNLAM,2025,Sistemas,4,C-303
-LIB004,Introduccion a CICS,Ana Lopez,IBM Press,2023,Programacion,2,A-102
-LIB005,Matematicas Discretas,Pedro Sanchez,Editorial UNLAM,2025,Matematicas,8,D-404
-LIB006,Redes de Computadoras,Laura Diaz,Prentice Hall,2024,Redes,6,E-505
-LIB007,Ingenieria de Software Moderna,Roberto Torres,Editorial UNLAM,2025,Programacion,4,A-103
-LIB008,Arquitectura de Computadoras,Silvia Morales,McGraw Hill,2023,Hardware,3,F-606
-LIB009,Inteligencia Artificial Aplicada,Diego Castro,Editorial UNLAM,2026,IA,5,G-707
-LIB010,Seguridad Informatica Avanzada,Monica Vega,IBM Press,2024,Seguridad,4,H-808
-LIB011,Analisis Numerico,Raul Fernandez,Editorial UNLAM,2025,Matematicas,3,D-405
-LIB012,Gestion de Proyectos TI,Patricia Ramos,Prentice Hall,2024,Gestion,6,I-909
-LIB013,Compiladores y Lenguajes,Gabriel Ortiz,Editorial UNLAM,2025,Programacion,2,A-104
-LIB014,Estructura de Datos Avanzada,Adriana Mendez,McGraw Hill,2023,Programacion,5,A-105
-LIB015,Cloud Computing Empresarial,Hector Luna,IBM Press,2026,Cloud,4,J-010
-LIB016,Algoritmos y Complejidad Computacional,Martin Sosa,McGraw Hill,2024,Programacion,3,A-106
-LIB017,Fundamentos de Robotica,Carolina Vega,Editorial UNLAM,2025,Robotica,4,K-111
-LIB018,Estadistica Aplicada a Ingenieria,Ricardo Palma,Prentice Hall,2023,Matematicas,7,D-406
-LIB019,Microprocesadores y Circuitos,Esteban Quiroga,McGraw Hill,2022,Hardware,5,F-607
-LIB020,Ciberseguridad en Entornos Corporativos,Natalia Rios,IBM Press,2025,Seguridad,6,H-809
-LIB021,Teoria de la Computacion,Jorge Castillo,Editorial UNLAM,2024,Programacion,3,A-107
-LIB022,Calculo Vectorial y Tensorial,Andrea Farias,Editorial UNLAM,2025,Matematicas,5,D-407
-LIB023,Desarrollo Web Full Stack,Facundo Mendez,Prentice Hall,2026,Programacion,4,A-108
-LIB024,Big Data y Analitica Predictiva,Valentina Herrera,IBM Press,2025,Datos,3,L-012
-LIB025,Metodologias Agiles en la Practica,Luciano Silva,Editorial UNLAM,2024,Gestion,5,I-910
-LIB026,Sistemas Embebidos y RTOS,Romina Paez,McGraw Hill,2023,Sistemas,2,C-304
-LIB027,Fisica para Ciencias de la Computacion,Daniel Muñoz,Editorial UNLAM,2024,Fisica,6,M-013
-LIB028,Auditoria de Sistemas Informaticos,Florencia Rossi,IBM Press,2025,Seguridad,4,H-810
-LIB029,Algebra Lineal con Aplicaciones,Paola Bianchi,Editorial UNLAM,2024,Matematicas,8,D-408
-LIB030,Deep Learning y Redes Neuronales,Matias Correa,IBM Press,2026,IA,5,G-708
-LIB031,Sistemas Operativos Distribuidos,Gustavo Iglesias,Prentice Hall,2023,Sistemas,3,C-305
-LIB032,Bases de Datos NoSQL y Grafos,Sofia Delgado,Editorial UNLAM,2025,Base de Datos,4,B-203
-LIB033,Programacion Paralela y Concurrente,Emiliano Rojas,McGraw Hill,2024,Programacion,3,A-109
-LIB034,Internet de las Cosas Aplicado,Brenda Nuñez,IBM Press,2026,IoT,5,N-014
-LIB035,Analisis y Diseño de Algoritmos,Leandro Ferreyra,Editorial UNLAM,2023,Programacion,4,A-110
-LIB036,Etica Profesional en Informatica,Julieta Cardozo,Editorial UNLAM,2024,Etica,7,O-015
-LIB037,Administracion de Redes Empresariales,Federico Acosta,Prentice Hall,2025,Redes,4,E-506
-LIB038,Mineria de Datos y Descubrimiento,Camila Toledo,IBM Press,2026,Datos,3,L-013
-LIB039,Teoria de Grafos y Optimizacion,Sebastian Ledesma,Editorial UNLAM,2025,Matematicas,4,D-409
-LIB040,Realidad Virtual y Aumentada,Nicolas Ibañez,McGraw Hill,2026,Realidad Virtual,3,P-016
-LIB041,Ingenieria de Requisitos Avanzada,Agustina Ponce,Editorial UNLAM,2024,Gestion,5,I-911
-LIB042,Compiladores y Maquinas Virtuales,Ignacio Roldan,Prentice Hall,2023,Programacion,2,A-111
-LIB043,Bioinformatica y Computacion,Marina Luque,IBM Press,2025,Bioinformatica,4,Q-017
-LIB044,Gestion de la Configuracion,Andres Pereyra,Editorial UNLAM,2024,Gestion,3,I-912
-LIB045,Metodos Numericos Computacionales,Victoria Lamas,Editorial UNLAM,2025,Matematicas,5,D-410
-LIB046,Arquitectura de Microservicios,Cristian Paz,IBM Press,2026,Programacion,6,A-112
-LIB047,Seguridad en Aplicaciones Web,Daiana Acuña,Prentice Hall,2024,Seguridad,4,H-811
-LIB048,Aprendizaje Automatico Supervisado,Tomas Godoy,IBM Press,2026,IA,5,G-709
-LIB049,Cloud Native y Contenedores,Agustin Melo,Editorial UNLAM,2025,Cloud,3,J-011
-LIB050,Gobierno y Gestion de TI Empresarial,Lorena Bargas,Prentice Hall,2024,Gestion,4,I-913
+LIB0000001 Introduccion a los Sistemas Operativos                       Silberschatz Abraham                     Wiley                          2020 SISTEMAS             005 A-01-01
+LIB0000002 Arquitectura de Computadoras                                 Patterson David                          Morgan Kaufmann                2019 ARQUITECTURA         004 A-02-01
+LIB0000003 El Lenguaje de Programacion C                                Kernighan Brian                          Prentice Hall                  2017 PROGRAMACION         006 B-01-01
+LIB0000004 Fundamentos de Base de Datos                                 Silberschatz Abraham                     McGraw-Hill                    2019 BASE DE DATOS        003 B-02-01
+LIB0000005 Redes de Computadoras                                        Tanenbaum Andrew                         Pearson                        2021 REDES                004 C-01-01
+LIB0000006 Ingenieria del Software                                      Sommerville Ian                          Pearson                        2018 INGENIERIA           005 C-02-01
+LIB0000007 Algoritmos y Estructuras de Datos                            Cormen Thomas                            MIT Press                      2020 PROGRAMACION         002 B-01-02
+LIB0000008 Inteligencia Artificial Moderna                              Russell Stuart                           Pearson                        2020 INTELIGENCIA ART     003 D-01-01
+LIB0000009 Calculo para Ingenieros                                      Stewart James                            Cengage                        2016 MATEMATICA           007 D-02-01
+LIB0000010 Algebra Lineal y sus Aplicaciones                            Lay David                                Pearson                        2018 MATEMATICA           005 D-02-02
+LIB0000011 Programacion Orientada a Objetos Java                        Deitel Paul                              Pearson                        2019 PROGRAMACION         004 B-01-03
+LIB0000012 Sistemas Distribuidos Principios                             Tanenbaum Andrew                         Pearson                        2017 SISTEMAS             002 A-01-02
+LIB0000013 Seguridad en Sistemas Informaticos                           Stallings William                        Pearson                        2022 SEGURIDAD            003 E-01-01
+LIB0000014 Compiladores Principios Herramientas                         Aho Alfred                               Pearson                        2015 PROGRAMACION         002 B-01-04
+LIB0000015 Probabilidad y Estadistica Ingenieros                        Walpole Ronald                           Pearson                        2017 MATEMATICA           006 D-02-03

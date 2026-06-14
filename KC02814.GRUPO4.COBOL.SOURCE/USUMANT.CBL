@@ -1,184 +1,188 @@
+      ***************************************************************
+      * PROGRAMA: CARGINI - CARGA INICIAL DE LIBROS EN DB2         *
+      *                                                            *
+      * CONSIDERACIONES PARA ADAPTAR A OTROS PROGRAMAS:            *
+      * I)   REEMPLAZAR KC03XXX EN EL INSERT POR EL USUARIO OWNER  *
+      *      DEL GRUPO (EL MISMO QUE CREO LAS TABLAS)              *
+      * II)  EL ARCHIVO DE ENTRADA DEBE TENER LRECL=200 Y LOS      *
+      *      CAMPOS SEPARADOS POR UN ESPACIO ENTRE CADA UNO        *
+      * III) PARA CARGAR USUARIOS O PRESTAMOS CAMBIAR:             *
+      *      - LAS HOST VARIABLES HV- POR LAS DE LA TABLA          *
+      *      - EL WS-REGISTRO-ENTRADA POR LOS CAMPOS DE ESA TABLA  *
+      *      - EL INSERT EN INSERTAR-EN-DB2                        *
+      *      - EL MOVER-DATOS-HOST-VARIABLES                       *
+      *      - LAS VALIDACIONES EN VALIDAR-REGISTRO                *
+      * IV)  NO MODIFICAR LA ESTRUCTURA DE ARCHIVOS NI EL SQLCA    *
+      * V)   EL COMMIT SE HACE REGISTRO POR REGISTRO               *
+      ***************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. USUMANT.
-       AUTHOR. GRUPO 4.
-       DATE-WRITTEN. 06/06/2026.
-      *****************************************************************
-      * PROGRAMA: USUMANT - MANTENIMIENTO DE USUARIOS                 *
-      * DESCRIPCION: PROCESA ARCHIVO CSV DE NOVEDADES (ALTA/BAJA/MOD) *
-      *              Y ACTUALIZA LA BASE DB2                           *
-      * FORMATO ENTRADA: CSV con header. Campos delimitados por coma: *
-      *   TIPO,CODIGO,NOMBRE,APELLIDO,TIPO_USUARIO,EMAIL,TELEFONO,   *
-      *   DIRECCION                                                    *
-      *****************************************************************
-
+       AUTHOR. ESTUDIANTE KC03B1D.
+       DATE-WRITTEN. 13/06/2026.
+       DATE-COMPILED.
+      *
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
        SOURCE-COMPUTER. IBM-3090.
        OBJECT-COMPUTER. IBM-3090.
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.
-           SELECT ARCHIVO-NOVEDADES ASSIGN TO NOVEDAD
-                  ORGANIZATION IS SEQUENTIAL
-                  ACCESS MODE IS SEQUENTIAL
-                  FILE STATUS IS WS-STATUS-NOV.
-
+           SELECT ARCHIVO-ENTRADA ASSIGN TO ENTRADA
+               ORGANIZATION IS SEQUENTIAL
+               ACCESS MODE IS SEQUENTIAL
+               FILE STATUS IS WS-STATUS-ENTRADA.
            SELECT ARCHIVO-REPORTE ASSIGN TO REPORTE
-                  ORGANIZATION IS SEQUENTIAL
-                  ACCESS MODE IS SEQUENTIAL
-                  FILE STATUS IS WS-STATUS-REPORTE.
-
+               ORGANIZATION IS SEQUENTIAL
+               ACCESS MODE IS SEQUENTIAL
+               FILE STATUS IS WS-STATUS-REPORTE.
+      *
        DATA DIVISION.
        FILE SECTION.
-        FD  ARCHIVO-NOVEDADES
-            RECORD CONTAINS 500 CHARACTERS
-            BLOCK CONTAINS 0 RECORDS
-            DATA RECORD IS REG-NOVEDAD.
-        01  REG-NOVEDAD                 PIC X(500).
-
-       FD  ARCHIVO-REPORTE
+       FD ARCHIVO-ENTRADA
+           RECORD CONTAINS 207 CHARACTERS
+           BLOCK CONTAINS 0 RECORDS
+           DATA RECORD IS REG-ENTRADA.
+       01 REG-ENTRADA                 PIC X(200).
+      *
+       FD ARCHIVO-REPORTE
            RECORDING MODE IS F
            RECORD CONTAINS 133 CHARACTERS
            BLOCK CONTAINS 0 RECORDS
            DATA RECORD IS REG-REPORTE.
-       01  REG-REPORTE                 PIC X(133).
-
+       01 REG-REPORTE                 PIC X(133).
+      *
        WORKING-STORAGE SECTION.
       *
-      * CONSTANTES Y VARIABLES
+      * AREA DE COMUNICACION SQL
+      *
+           EXEC SQL
+               INCLUDE SQLCA
+           END-EXEC.
+      *
+      * HOST VARIABLES
+      *
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+
+       01 HV-USUARIO.
+           05 HV-USU-CODIGO           PIC X(10).
+           05 HV-USU-NOMBRE           PIC X(30).
+           05 HV-USU-APELLIDO         PIC X(30).
+           05 HV-USU-TIPO-USUARIO     PIC X(1).
+           05 HV-USU-EMAIL            PIC X(50).
+           05 HV-USU-TELEFONO         PIC X(20).
+           05 HV-USU-DIRECCION        PIC X(60).
+           05 HV-USU-FECHA-ALTA       PIC X(10).
+           05 HV-USU-FECHA-BAJA       PIC X(10).
+           05 HV-USU-ESTADO           PIC X(1).
+      *
+           EXEC SQL END DECLARE SECTION END-EXEC.
+      *
+      * CONSTANTES Y MENSAJES
       *
            COPY CONSTANT.
            COPY MENSAJES.
-           COPY USUARIO.
       *
-      * DECLARACIONES DB2
+      * CONTADORES
       *
-           EXEC SQL INCLUDE SQLCA END-EXEC.
-      *
-      * VARIABLES HOST PARA DB2
-      *
-       01  DCL-USUARIO.
-           05 DCL-USU-CODIGO            PIC X(10).
-           05 DCL-USU-NOMBRE            PIC X(30).
-           05 DCL-USU-APELLIDO          PIC X(30).
-           05 DCL-USU-TIPO-USUARIO      PIC X(1).
-           05 DCL-USU-EMAIL             PIC X(50).
-           05 DCL-USU-TELEFONO          PIC X(20).
-           05 DCL-USU-DIRECCION         PIC X(60).
-           05 DCL-USU-FECHA-ALTA        PIC X(10).
-           05 DCL-USU-FECHA-BAJA        PIC X(10).
-           05 DCL-USU-ESTADO            PIC X(1).
-      *
-      * CONTADORES Y CONTROL
-      *
-       01  WS-CONTADORES.
-           05 WS-CONT-LEIDOS            PIC 9(7) VALUE ZERO.
-           05 WS-CONT-ALTAS             PIC 9(7) VALUE ZERO.
-           05 WS-CONT-BAJAS             PIC 9(7) VALUE ZERO.
-           05 WS-CONT-MODIFICACIONES    PIC 9(7) VALUE ZERO.
-           05 WS-CONT-ERRORES           PIC 9(7) VALUE ZERO.
+       01 WS-CONTADORES.
+           05 WS-CONT-LEIDOS          PIC 9(7) VALUE ZERO.
+           05 WS-CONT-PROCESADOS      PIC 9(7) VALUE ZERO.
+           05 WS-CONT-ERRORES         PIC 9(7) VALUE ZERO.
       *
       * VARIABLES DE CONTROL
       *
-       01  WS-CONTROL.
-           05 WS-FIN-ARCHIVO            PIC X(1) VALUE 'N'.
-              88 WS-FIN-ARCHIVO-SI      VALUE 'S'.
-           05 WS-RESULTADO              PIC X(1) VALUE 'N'.
-              88 WS-RESULTADO-OK        VALUE 'S'.
+       01 WS-CONTROL.
+           05 WS-FIN-ARCHIVO          PIC X(1) VALUE 'N'.
+               88 WS-FIN-ARCHIVO-SI   VALUE 'S'.
+           05 WS-RESULTADO            PIC X(1) VALUE 'N'.
+               88 WS-RESULTADO-OK     VALUE 'S'.
       *
       * FILE STATUS
       *
-       01  WS-FILE-STATUS.
-           05 WS-STATUS-NOV             PIC X(2) VALUE '00'.
-              88 WS-NOV-OK              VALUE '00'.
-              88 WS-NOV-EOF             VALUE '10'.
-           05 WS-STATUS-REPORTE         PIC X(2) VALUE '00'.
-              88 WS-REPORTE-OK          VALUE '00'.
+       01 WS-FILE-STATUS.
+           05 WS-STATUS-ENTRADA       PIC X(2) VALUE '00'.
+               88 WS-ENTRADA-OK       VALUE '00'.
+               88 WS-ENTRADA-EOF      VALUE '10'.
+           05 WS-STATUS-REPORTE       PIC X(2) VALUE '00'.
+               88 WS-REPORTE-OK       VALUE '00'.
       *
-      * LINEA CSV COMPLETA
+      * SQL STATUS
       *
-       01  WS-CSV-LINE                  PIC X(500).
+       01 WS-SQL-STATUS.
+           05 WS-SQLCODE              PIC S9(9) COMP.
+               88 SQL-OK              VALUE 0.
+               88 SQL-NOT-FOUND       VALUE 100.
+               88 SQL-DUPLICATE       VALUE -803.
       *
-      * REGISTRO DE NOVEDAD (CAMPOS PARSEADOS DEL CSV)
+      * REGISTRO DE ENTRADA
       *
-       01  WS-REGISTRO-NOVEDAD.
-           05 WS-NOV-TIPO               PIC X(1).
-              88 WS-NOV-ALTA            VALUE 'A'.
-              88 WS-NOV-BAJA            VALUE 'B'.
-              88 WS-NOV-MODIFICACION    VALUE 'M'.
-           05 WS-NOV-CODIGO             PIC X(10).
-           05 WS-NOV-NOMBRE             PIC X(30).
-           05 WS-NOV-APELLIDO           PIC X(30).
-           05 WS-NOV-TIPO-USUARIO       PIC X(1).
-           05 WS-NOV-EMAIL              PIC X(50).
-           05 WS-NOV-TELEFONO           PIC X(20).
-           05 WS-NOV-DIRECCION          PIC X(60).
-      *
-      * FLAG PARA DETECTAR PRIMER REGISTRO (HEADER DEL CSV)
-      *
-       01  WS-PRIMER-REGISTRO           PIC X(1) VALUE 'S'.
-          88 WS-ES-HEADER               VALUE 'S'.
-      *
-      * VARIABLES DE TRABAJO
-      *
-       01  WS-ERROR-EMAIL               PIC X(1) VALUE 'N'.
-       01  WS-TALLY-EMAIL               PIC 9(2) VALUE ZERO.
-       01  WS-FECHA-PROCESO             PIC X(10).
+       01 WS-REGISTRO-ENTRADA.
+           05 WS-ENT-CODIGO           PIC X(10).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-NOMBRE           PIC X(30).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-APELLIDO         PIC X(30).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-TIPO-USUARIO     PIC X(1).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-EMAIL            PIC X(50).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-TELEFONO         PIC X(20).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-DIRECCION        PIC X(60).
+           05 FILLER                  PIC X(1).
       *
       * LINEAS DE REPORTE
       *
            COPY LINREP.
       *
-       01  WS-CONTADOR-LINEAS           PIC 9(2) VALUE 99.
-       01  WS-NUMERO-PAGINA             PIC 9(3) VALUE 1.
-
+       01 WS-FECHA-PROCESO            PIC X(10).
+       01 WS-NUMERO-PAGINA            PIC 9(3) VALUE 1.
+       01 WS-CONTADOR-LINEAS          PIC 9(2) VALUE 99.
+      *
        PROCEDURE DIVISION.
       *
        MAIN-PROGRAM.
            PERFORM INICIALIZAR
-           PERFORM PROCESAR-NOVEDADES
+           PERFORM PROCESAR-ARCHIVO
            PERFORM FINALIZAR
            STOP RUN.
       *
        INICIALIZAR.
-           DISPLAY 'INICIANDO MANTENIMIENTO DE USUARIOS'
+           DISPLAY 'INICIANDO PROGRAMA USUMANT'
            PERFORM OBTENER-FECHA-PROCESO
            PERFORM ABRIR-ARCHIVOS
            PERFORM ESCRIBIR-CABECERA-REPORTE.
       *
-       PROCESAR-NOVEDADES.
-           PERFORM LEER-NOVEDAD
+       PROCESAR-ARCHIVO.
+           PERFORM LEER-ENTRADA
            PERFORM UNTIL WS-FIN-ARCHIVO-SI
-               MOVE 'S' TO WS-RESULTADO
-               PERFORM VALIDAR-REGLAS-NEGOCIO
+               PERFORM VALIDAR-REGISTRO
                IF WS-RESULTADO-OK
-                   PERFORM EJECUTAR-OPERACION
+                   PERFORM PROCESAR-REGISTRO
                ELSE
-                   ADD 1 TO WS-CONT-ERRORES
-                   DISPLAY 'ERROR EN REGISTRO: ' WS-CONT-LEIDOS
+                   PERFORM ESCRIBIR-ERROR
                END-IF
-               PERFORM LEER-NOVEDAD
+               PERFORM LEER-ENTRADA
            END-PERFORM.
       *
        FINALIZAR.
            PERFORM ESCRIBIR-TOTALES
            PERFORM CERRAR-ARCHIVOS
-           DISPLAY 'REGISTROS LEIDOS: ' WS-CONT-LEIDOS
-           DISPLAY 'ALTAS: ' WS-CONT-ALTAS
-           DISPLAY 'BAJAS: ' WS-CONT-BAJAS
-           DISPLAY 'MODIFICACIONES: ' WS-CONT-MODIFICACIONES
-           DISPLAY 'ERRORES: ' WS-CONT-ERRORES
-           DISPLAY 'FIN PROCESO USUMANT'.
+           DISPLAY 'REGISTROS LEIDOS:     ' WS-CONT-LEIDOS
+           DISPLAY 'REGISTROS PROCESADOS: ' WS-CONT-PROCESADOS
+           DISPLAY 'REGISTROS CON ERROR:  ' WS-CONT-ERRORES
+           DISPLAY 'PROGRAMA TERMINADO NORMALMENTE'.
       *
       * RUTINAS DE ARCHIVO
       *
        ABRIR-ARCHIVOS.
-           OPEN INPUT  ARCHIVO-NOVEDADES
-           IF NOT WS-NOV-OK
-               DISPLAY 'ERROR AL ABRIR ARCHIVO NOVEDADES: '
-                       WS-STATUS-NOV
+           OPEN INPUT ARCHIVO-ENTRADA
+           IF NOT WS-ENTRADA-OK
+               DISPLAY 'ERROR AL ABRIR ARCHIVO ENTRADA: '
+                       WS-STATUS-ENTRADA
                STOP RUN
            END-IF
-
            OPEN OUTPUT ARCHIVO-REPORTE
            IF NOT WS-REPORTE-OK
                DISPLAY 'ERROR AL ABRIR ARCHIVO REPORTE: '
@@ -186,216 +190,122 @@
                STOP RUN
            END-IF.
       *
-       LEER-NOVEDAD.
-           READ ARCHIVO-NOVEDADES INTO WS-CSV-LINE
+       LEER-ENTRADA.
+           READ ARCHIVO-ENTRADA INTO WS-REGISTRO-ENTRADA
                AT END MOVE 'S' TO WS-FIN-ARCHIVO
-               NOT AT END
-                   IF WS-ES-HEADER
-                       MOVE 'N' TO WS-PRIMER-REGISTRO
-                   ELSE
-                       PERFORM PARSE-CSV
-                       ADD 1 TO WS-CONT-LEIDOS
-                   END-IF
+               NOT AT END ADD 1 TO WS-CONT-LEIDOS
            END-READ.
       *
-       PARSE-CSV.
-           MOVE SPACES TO WS-REGISTRO-NOVEDAD
-           UNSTRING WS-CSV-LINE DELIMITED BY ','
-               INTO WS-NOV-TIPO
-                    WS-NOV-CODIGO
-                    WS-NOV-NOMBRE
-                    WS-NOV-APELLIDO
-                    WS-NOV-TIPO-USUARIO
-                    WS-NOV-EMAIL
-                    WS-NOV-TELEFONO
-                    WS-NOV-DIRECCION
-           END-UNSTRING.
-      *
        CERRAR-ARCHIVOS.
-           CLOSE ARCHIVO-NOVEDADES
+           CLOSE ARCHIVO-ENTRADA
            CLOSE ARCHIVO-REPORTE.
       *
-      * VALIDACIONES
+      * RUTINAS DE PROCESO
       *
-       VALIDAR-REGLAS-NEGOCIO.
-           PERFORM VALIDAR-TIPO-USUARIO
-           IF WS-RESULTADO-OK
-               PERFORM VALIDAR-EMAIL
+       VALIDAR-REGISTRO.
+           MOVE 'S' TO WS-RESULTADO
+           IF WS-ENT-CODIGO = SPACES
+               MOVE 'N' TO WS-RESULTADO
            END-IF
-           IF WS-RESULTADO-OK
-               PERFORM VALIDAR-DATOS-OBLIGATORIOS
-           END-IF.
-      *
-       VALIDAR-TIPO-USUARIO.
-           IF WS-NOV-TIPO-USUARIO = 'E'
-               OR WS-NOV-TIPO-USUARIO = 'D'
-               OR WS-NOV-TIPO-USUARIO = 'A'
-               CONTINUE
-           ELSE
+           IF WS-ENT-NOMBRE = SPACES
                MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'ERROR: TIPO DE USUARIO INVALIDO (E/D/A): '
-                       WS-NOV-TIPO-USUARIO
-           END-IF.
-      *
-       VALIDAR-EMAIL.
-           MOVE ZERO TO WS-TALLY-EMAIL
-           INSPECT WS-NOV-EMAIL TALLYING WS-TALLY-EMAIL
-                   FOR ALL '@'
-           IF WS-TALLY-EMAIL = 1
-               CONTINUE
-           ELSE
-               MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'ERROR: EMAIL INVALIDO: ' WS-NOV-EMAIL
-           END-IF.
-      *
-       VALIDAR-DATOS-OBLIGATORIOS.
-           IF WS-NOV-CODIGO = SPACES
-               MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'ERROR: CODIGO VACIO'
            END-IF
-           IF WS-NOV-NOMBRE = SPACES
+           IF WS-ENT-APELLIDO = SPACES
                MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'ERROR: NOMBRE VACIO'
            END-IF
-           IF WS-NOV-APELLIDO = SPACES
+           IF WS-ENT-TIPO-USUARIO = SPACES
                MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'ERROR: APELLIDO VACIO'
-           END-IF.
+           END-IF
+           IF NOT ( WS-ENT-TIPO-USUARIO = 'A'
+                    OR WS-ENT-TIPO-USUARIO = 'E'
+                    OR WS-ENT-TIPO-USUARIO = 'D')
+               MOVE 'N' TO WS-RESULTADO
+           END-IF
+           IF WS-ENT-EMAIL = SPACES
+               MOVE 'N' TO WS-RESULTADO
+           END-IF
+           IF WS-ENT-TELEFONO = SPACES
+               MOVE 'N' TO WS-RESULTADO
+           END-IF
+           IF WS-ENT-DIRECCION = SPACES
+               MOVE 'N' TO WS-RESULTADO
+           END-IF
+           PERFORM VALIDAR-EMAIL-UNICO.
       *
-      * EJECUCION DE OPERACIONES
-      *
-       EJECUTAR-OPERACION.
+       VALIDAR-EMAIL-UNICO.
+           EXEC SQL
+               SELECT COUNT(*)
+               INTO :WS-NOMBRE
+               FROM KC03B1D.USUARIOS
+               WHERE EMAIL = :WS-ENT-EMAIL
+           END-EXEC.
+           MOVE SQLCODE TO WS-SQLCODE
            EVALUATE TRUE
-               WHEN WS-NOV-ALTA
-                    PERFORM PROCESAR-ALTA
-               WHEN WS-NOV-BAJA
-                    PERFORM PROCESAR-BAJA
-               WHEN WS-NOV-MODIFICACION
-                    PERFORM PROCESAR-MODIFICACION
+               WHEN SQL-OK
+                    PERFORM COMMIT-TRANSACCION
+               WHEN SQL-DUPLICATE
+                   DISPLAY 'USUARIO YA EXISTE: ' HV-USU-CODIGO
+                   ADD 1 TO WS-CONT-ERRORES
                WHEN OTHER
-                    MOVE 'N' TO WS-RESULTADO
-                    DISPLAY 'ERROR: TIPO TRANSACCION INVALIDO: '
-                            WS-NOV-TIPO
+                   DISPLAY 'ERROR SQL: ' SQLCODE
+                   DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
+                   PERFORM ROLLBACK-TRANSACCION
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+
+       PROCESAR-REGISTRO.
+           PERFORM MOVER-DATOS-HOST-VARIABLES
+           PERFORM INSERTAR-EN-DB2
+           PERFORM ESCRIBIR-DETALLE-REPORTE
+           ADD 1 TO WS-CONT-PROCESADOS.
+      *
+       MOVER-DATOS-HOST-VARIABLES.
+           MOVE WS-ENT-CODIGO         TO HV-USU-CODIGO
+           MOVE WS-ENT-NOMBRE         TO HV-USU-NOMBRE
+           MOVE WS-ENT-APELLIDO       TO HV-USU-APELLIDO
+           MOVE WS-ENT-TIPO-USUARIO   TO HV-USU-TIPO-USUARIO
+           MOVE WS-ENT-EMAIL          TO HV-USU-EMAIL
+           MOVE WS-ENT-TELEFONO       TO HV-USU-TELEFONO
+           MOVE WS-ENT-DIRECCION      TO HV-USU-DIRECCION
+           MOVE WS-FECHA-PROCESO      TO HV-USU-FECHA-ALTA
+           MOVE 'A'                   TO HV-USU-ESTADO.
+      *
+       INSERTAR-EN-DB2.
+           EXEC SQL
+               INSERT INTO KC03B1D.USUARIOS
+                   (COD_USUARIO, NOMBRE, APELLIDO, TIPO_USUARIO,
+                       EMAIL, TELEFONO,
+                    DIRECCION, ESTADO)
+               VALUES
+                   (:HV-USU-CODIGO, :HV-USU-NOMBRE,
+                    :HV-USU-APELLIDO, :HV-USU-TIPO-USUARIO,
+                    :HV-USU-EMAIL, :HV-USU-TELEFONO,
+                    :HV-USU-DIRECCION,:HV-USU-ESTADO)
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                    PERFORM COMMIT-TRANSACCION
+               WHEN SQL-DUPLICATE
+                   DISPLAY 'USUARIO YA EXISTE: ' HV-USU-CODIGO
+                   ADD 1 TO WS-CONT-ERRORES
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL: ' SQLCODE
+                   DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
+                   PERFORM ROLLBACK-TRANSACCION
+                   ADD 1 TO WS-CONT-ERRORES
            END-EVALUATE.
       *
-        PROCESAR-ALTA.
-       *    Validar email unico antes del INSERT
-            MOVE WS-NOV-EMAIL             TO DCL-USU-EMAIL
-            EXEC SQL
-                SELECT USU_EMAIL INTO :DCL-USU-EMAIL
-                FROM KC02814.USUARIOS
-                WHERE USU_EMAIL = :DCL-USU-EMAIL
-            END-EXEC.
-            IF SQLCODE = 0
-                MOVE 'N' TO WS-RESULTADO
-                DISPLAY 'ERROR: EMAIL YA EXISTE: ' WS-NOV-EMAIL
-                EXIT PARAGRAPH
-            END-IF.
-
-            MOVE WS-NOV-CODIGO            TO DCL-USU-CODIGO
-            MOVE WS-NOV-NOMBRE            TO DCL-USU-NOMBRE
-            MOVE WS-NOV-APELLIDO          TO DCL-USU-APELLIDO
-            MOVE WS-NOV-TIPO-USUARIO      TO DCL-USU-TIPO-USUARIO
-            MOVE WS-NOV-TELEFONO          TO DCL-USU-TELEFONO
-            MOVE WS-NOV-DIRECCION         TO DCL-USU-DIRECCION
-            MOVE WS-FECHA-PROCESO         TO DCL-USU-FECHA-ALTA
-            MOVE SPACES                   TO DCL-USU-FECHA-BAJA
-            MOVE 'A'                      TO DCL-USU-ESTADO
-
-            EXEC SQL
-                INSERT INTO KC02814.USUARIOS
-                    (USU_CODIGO,
-                     USU_NOMBRE,
-                     USU_APELLIDO,
-                     USU_TIPO_USUARIO,
-                     USU_EMAIL,
-                     USU_TELEFONO,
-                     USU_DIRECCION,
-                     USU_FECHA_ALTA,
-                     USU_FECHA_BAJA,
-                     USU_ESTADO)
-                VALUES
-                    (:DCL-USU-CODIGO,
-                     :DCL-USU-NOMBRE,
-                     :DCL-USU-APELLIDO,
-                     :DCL-USU-TIPO-USUARIO,
-                     :DCL-USU-EMAIL,
-                     :DCL-USU-TELEFONO,
-                     :DCL-USU-DIRECCION,
-                     :DCL-USU-FECHA-ALTA,
-                     :DCL-USU-FECHA-BAJA,
-                     :DCL-USU-ESTADO)
-            END-EXEC.
-
-            IF SQLCODE = 0
-                ADD 1 TO WS-CONT-ALTAS
-                DISPLAY 'ALTA OK: ' WS-NOV-CODIGO
-                PERFORM ESCRIBIR-DETALLE
-                EXEC SQL COMMIT END-EXEC
-            ELSE
-                MOVE 'N' TO WS-RESULTADO
-                DISPLAY 'ERROR DB2 INSERT - SQLCODE: ' SQLCODE
-                        ' USUARIO: ' WS-NOV-CODIGO
-            END-IF.
+       COMMIT-TRANSACCION.
+           EXEC SQL COMMIT END-EXEC.
       *
-       PROCESAR-BAJA.
-           MOVE 'B'                      TO DCL-USU-ESTADO
-           MOVE WS-FECHA-PROCESO         TO DCL-USU-FECHA-BAJA
-           MOVE WS-NOV-CODIGO            TO DCL-USU-CODIGO
-
-           EXEC SQL
-               UPDATE KC02814.USUARIOS
-               SET USU_ESTADO = :DCL-USU-ESTADO,
-                   USU_FECHA_BAJA = :DCL-USU-FECHA-BAJA
-               WHERE USU_CODIGO = :DCL-USU-CODIGO
-           END-EXEC.
-
-           IF SQLCODE = 0
-               ADD 1 TO WS-CONT-BAJAS
-               DISPLAY 'BAJA OK: ' WS-NOV-CODIGO
-               EXEC SQL COMMIT END-EXEC
-           ELSE
-               MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'ERROR DB2 BAJA - SQLCODE: ' SQLCODE
-                       ' USUARIO: ' WS-NOV-CODIGO
-           END-IF.
+       ROLLBACK-TRANSACCION.
+           EXEC SQL ROLLBACK END-EXEC.
       *
-        PROCESAR-MODIFICACION.
-       *    TODO: Validar que el nuevo email no pertenezca a otro usuario
-       *          EXEC SQL SELECT USU_CODIGO INTO :DCL-USU-CODIGO
-       *          FROM KC02814.USUARIOS
-       *          WHERE USU_EMAIL = :WS-NOV-EMAIL
-       *            AND USU_CODIGO <> :WS-NOV-CODIGO
-       *          END-EXEC.
-       *          IF SQLCODE = 0 THEN email duplicado, error.
-            MOVE WS-NOV-NOMBRE            TO DCL-USU-NOMBRE
-           MOVE WS-NOV-APELLIDO          TO DCL-USU-APELLIDO
-           MOVE WS-NOV-TIPO-USUARIO      TO DCL-USU-TIPO-USUARIO
-           MOVE WS-NOV-EMAIL             TO DCL-USU-EMAIL
-           MOVE WS-NOV-TELEFONO          TO DCL-USU-TELEFONO
-           MOVE WS-NOV-DIRECCION         TO DCL-USU-DIRECCION
-           MOVE WS-NOV-CODIGO            TO DCL-USU-CODIGO
-
-           EXEC SQL
-               UPDATE KC02814.USUARIOS
-               SET USU_NOMBRE = :DCL-USU-NOMBRE,
-                   USU_APELLIDO = :DCL-USU-APELLIDO,
-                   USU_TIPO_USUARIO = :DCL-USU-TIPO-USUARIO,
-                   USU_EMAIL = :DCL-USU-EMAIL,
-                   USU_TELEFONO = :DCL-USU-TELEFONO,
-                   USU_DIRECCION = :DCL-USU-DIRECCION
-               WHERE USU_CODIGO = :DCL-USU-CODIGO
-           END-EXEC.
-
-           IF SQLCODE = 0
-               ADD 1 TO WS-CONT-MODIFICACIONES
-               DISPLAY 'MODIFICACION OK: ' WS-NOV-CODIGO
-               EXEC SQL COMMIT END-EXEC
-           ELSE
-               MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'ERROR DB2 UPDATE - SQLCODE: ' SQLCODE
-                       ' USUARIO: ' WS-NOV-CODIGO
-           END-IF.
+       ESCRIBIR-ERROR.
+           DISPLAY 'REGISTRO CON ERROR - LINEA: ' WS-CONT-LEIDOS
+           DISPLAY 'CODIGO: ' WS-ENT-CODIGO
+           ADD 1 TO WS-CONT-ERRORES.
       *
       * RUTINAS DE REPORTE
       *
@@ -405,42 +315,51 @@
            END-IF.
       *
        SALTO-PAGINA.
-           WRITE REG-REPORTE FROM LINEA-CABECERA-1 AFTER ADVANCING PAGE
+           WRITE REG-REPORTE FROM LINEA-CABECERA-1
+               AFTER ADVANCING PAGE
            WRITE REG-REPORTE FROM LINEA-CABECERA-2
-                 AFTER ADVANCING 1 LINE
-           MOVE WS-FECHA-PROCESO TO LIN-FECHA
-           MOVE 'REPORTE MANTENIMIENTO USUARIOS'
-                 TO LIN-TITULO-REPORTE
-           MOVE WS-NUMERO-PAGINA TO LIN-NUMERO-PAGINA
+               AFTER ADVANCING 1 LINE
+           MOVE WS-FECHA-PROCESO      TO LIN-FECHA
+           MOVE 'REPORTE DE CARGA DE USUARIOS'
+                                      TO LIN-TITULO-REPORTE
+           MOVE WS-NUMERO-PAGINA      TO LIN-NUMERO-PAGINA
            WRITE REG-REPORTE FROM LINEA-CABECERA-3
-                 AFTER ADVANCING 2 LINES
+               AFTER ADVANCING 2 LINES
            WRITE REG-REPORTE FROM LINEA-SEPARADOR
-                 AFTER ADVANCING 1 LINE
-           MOVE 1 TO WS-CONTADOR-LINEAS
-           ADD 1 TO WS-NUMERO-PAGINA.
+               AFTER ADVANCING 1 LINE
+           WRITE REG-REPORTE FROM LINEA-TITULO-USUARIOS
+               AFTER ADVANCING 2 LINES
+           WRITE REG-REPORTE FROM LINEA-SEPARADOR
+               AFTER ADVANCING 1 LINE
+           MOVE 1                     TO WS-CONTADOR-LINEAS
+           ADD 1                      TO WS-NUMERO-PAGINA.
       *
-        ESCRIBIR-DETALLE.
-            IF WS-CONTADOR-LINEAS > 55
-                PERFORM SALTO-PAGINA
-            END-IF
-            ADD 1 TO WS-CONTADOR-LINEAS.
-      *    TODO: Escribir linea de detalle al reporte con los datos
-      *          de la transaccion procesada (tipo, codigo, nombre).
+       ESCRIBIR-DETALLE-REPORTE.
+           IF WS-CONTADOR-LINEAS > 55
+               PERFORM SALTO-PAGINA
+           END-IF
+           MOVE HV-USU-CODIGO         TO LIN-USU-CODIGO
+           MOVE HV-USU-NOMBRE         TO LIN-USU-NOMBRE
+           MOVE HV-USU-APELLIDO       TO LIN-USU-APELLIDO
+           MOVE HV-USU-TIPO-USUARIO   TO LIN-USU-TIPO-USUARIO
+           MOVE HV-USU-EMAIL          TO LIN-USU-EMAIL
+           MOVE HV-USU-TELEFONO       TO LIN-USU-TELEFONO
+           MOVE HV-USU-DIRECCION      TO LIN-USU-DIRECCION
+           MOVE HV-USU-FECHA-ALTA     TO LIN-USU-FECHA-ALTA
+           MOVE HV-USU-ESTADO         TO LIN-USU-ESTADO
+           WRITE REG-REPORTE FROM LINEA-DETALLE-USUARIO
+               AFTER ADVANCING 1 LINE
+           ADD 1                      TO WS-CONTADOR-LINEAS.
       *
-        ESCRIBIR-TOTALES.
-            MOVE WS-CONT-LEIDOS TO LIN-TOTAL-REGISTROS
-            WRITE REG-REPORTE FROM LINEA-TOTAL-REGISTROS
-                  AFTER ADVANCING 3 LINES
-            MOVE WS-CONT-ERRORES TO LIN-TOTAL-ERRORES
-            WRITE REG-REPORTE FROM LINEA-TOTAL-ERRORES
-                  AFTER ADVANCING 1 LINE
-            DISPLAY '--- RESUMEN FINAL ---'
-            DISPLAY 'ALTAS: ' WS-CONT-ALTAS
-            DISPLAY 'BAJAS: ' WS-CONT-BAJAS
-            DISPLAY 'MODIFICACIONES: ' WS-CONT-MODIFICACIONES
-            DISPLAY 'ERRORES: ' WS-CONT-ERRORES.
+       ESCRIBIR-TOTALES.
+           MOVE WS-CONT-LEIDOS        TO LIN-TOTAL-REGISTROS
+           WRITE REG-REPORTE FROM LINEA-TOTAL-REGISTROS
+               AFTER ADVANCING 3 LINES
+           MOVE WS-CONT-ERRORES       TO LIN-TOTAL-ERRORES
+           WRITE REG-REPORTE FROM LINEA-TOTAL-ERRORES
+               AFTER ADVANCING 1 LINE.
       *
-      * RUTINAS DE UTILIDAD
-      *
-        OBTENER-FECHA-PROCESO.
-            ACCEPT WS-FECHA-PROCESO FROM DATE YYYYMMDD.
+       OBTENER-FECHA-PROCESO.
+           ACCEPT WS-FECHA-PROCESO FROM DATE YYYYMMDD
+           INSPECT WS-FECHA-PROCESO
+               REPLACING ALL '/' BY '-'.
