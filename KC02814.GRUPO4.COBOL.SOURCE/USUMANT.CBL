@@ -246,7 +246,7 @@
                SELECT COUNT(*)
                INTO :HV-CONT-EMAIL
                FROM KC03B1D.USUARIOS
-               WHERE EMAIL = :WS-ENT-EMAIL
+               WHERE EMAIL = :HV-USU-EMAIL
            END-EXEC.
            MOVE SQLCODE TO WS-SQLCODE
            IF NOT SQL-OK
@@ -265,8 +265,8 @@
                SELECT COUNT(*)
                INTO :HV-CONT-EMAIL
                FROM KC03B1D.USUARIOS
-               WHERE EMAIL = :WS-ENT-EMAIL
-                 AND COD_USUARIO <> :WS-ENT-CODIGO
+               WHERE EMAIL = :HV-USU-EMAIL
+                 AND COD_USUARIO <> :HV-USU-CODIGO
            END-EXEC.
            MOVE SQLCODE TO WS-SQLCODE
            IF NOT SQL-OK
@@ -361,8 +361,14 @@
            MOVE SQLCODE TO WS-SQLCODE
            EVALUATE TRUE
                WHEN SQL-OK
-                    MOVE 'S' TO WS-DB2-RESULTADO
-                    PERFORM COMMIT-TRANSACCION
+                    IF SQLERRD(3) > ZERO
+                        MOVE 'S' TO WS-DB2-RESULTADO
+                        PERFORM COMMIT-TRANSACCION
+                    ELSE
+                        DISPLAY 'USUARIO NO ENCONTRADO: '
+                                HV-USU-CODIGO
+                        PERFORM ROLLBACK-TRANSACCION
+                    END-IF
                WHEN OTHER
                    DISPLAY 'ERROR SQL: ' SQLCODE
                    DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
@@ -379,8 +385,14 @@
            MOVE SQLCODE TO WS-SQLCODE
            EVALUATE TRUE
                WHEN SQL-OK
-                    MOVE 'S' TO WS-DB2-RESULTADO
-                    PERFORM COMMIT-TRANSACCION
+                    IF SQLERRD(3) > ZERO
+                        MOVE 'S' TO WS-DB2-RESULTADO
+                        PERFORM COMMIT-TRANSACCION
+                    ELSE
+                        DISPLAY 'USUARIO NO ENCONTRADO: '
+                                HV-USU-CODIGO
+                        PERFORM ROLLBACK-TRANSACCION
+                    END-IF
                WHEN OTHER
                    DISPLAY 'ERROR SQL: ' SQLCODE
                    DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE

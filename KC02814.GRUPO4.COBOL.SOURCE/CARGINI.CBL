@@ -217,6 +217,16 @@
            END-IF
            IF WS-ENT-ANIO NOT NUMERIC
                MOVE 'N' TO WS-RESULTADO
+           ELSE
+               IF WS-ENT-ANIO < '1900'
+                   MOVE 'N' TO WS-RESULTADO
+               END-IF
+               IF WS-ENT-ANIO > '2100'
+                   MOVE 'N' TO WS-RESULTADO
+               END-IF
+           END-IF
+           IF WS-ENT-CATEGORIA = SPACES
+               MOVE 'N' TO WS-RESULTADO
            END-IF
            IF WS-ENT-STOCK NOT NUMERIC
                MOVE 'N' TO WS-RESULTADO
@@ -250,13 +260,13 @@
                    (COD_LIBRO, TITULO, AUTOR, EDITORIAL,
                     ANIO_PUBLICACION, CATEGORIA,
                     STOCK_TOTAL, STOCK_DISPONIBLE,
-                    UBICACION, ESTADO)
+                    UBICACION, FECHA_ALTA, ESTADO)
                VALUES
                    (:HV-LIB-CODIGO, :HV-LIB-TITULO,
                     :HV-LIB-AUTOR, :HV-LIB-EDITORIAL,
                     :HV-LIB-ANIO, :HV-LIB-CATEGORIA,
                     :HV-LIB-STOCK-TOTAL, :HV-LIB-STOCK-DISP,
-                    :HV-LIB-UBICACION, :HV-LIB-ESTADO)
+                    :HV-LIB-UBICACION, CURRENT DATE,:HV-LIB-ESTADO)
            END-EXEC
            MOVE SQLCODE TO WS-SQLCODE
            EVALUATE TRUE
@@ -336,3 +346,4 @@
            ACCEPT WS-FECHA-PROCESO FROM DATE YYYYMMDD
            INSPECT WS-FECHA-PROCESO
                REPLACING ALL '/' BY '-'.
+
