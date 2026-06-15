@@ -1,153 +1,163 @@
+      ***************************************************************
+      * PROGRAMA: PRESTAM - PROCESAMIENTO DE PRESTAMOS EN DB2     *
+      *                                                            *
+      * CONSIDERACIONES PARA ADAPTAR A OTROS PROGRAMAS:            *
+      * I)   REEMPLAZAR KC03XXX EN EL INSERT POR EL USUARIO OWNER  *
+      *      DEL GRUPO (EL MISMO QUE CREO LAS TABLAS)              *
+      * II)  EL ARCHIVO DE ENTRADA DEBE TENER LRECL=200 Y LOS      *
+      *      CAMPOS SEPARADOS POR UN ESPACIO ENTRE CADA UNO        *
+      * III) PARA CARGAR USUARIOS O PRESTAMOS CAMBIAR:             *
+      *      - LAS HOST VARIABLES HV- POR LAS DE LA TABLA          *
+      *      - EL WS-REGISTRO-ENTRADA POR LOS CAMPOS DE ESA TABLA  *
+      *      - EL INSERT EN INSERTAR-EN-DB2                        *
+      *      - EL MOVER-DATOS-HOST-VARIABLES                       *
+      *      - LAS VALIDACIONES EN VALIDAR-REGISTRO                *
+      * IV)  NO MODIFICAR LA ESTRUCTURA DE ARCHIVOS NI EL SQLCA    *
+      * V)   EL COMMIT SE HACE REGISTRO POR REGISTRO               *
+      ***************************************************************
        IDENTIFICATION DIVISION.
        PROGRAM-ID. PRESTAM.
-       AUTHOR. GRUPO 4.
-       DATE-WRITTEN. 06/06/2026.
+       AUTHOR. ESTUDIANTE KC03B1D.
+       DATE-WRITTEN. 10/06/2026.
        DATE-COMPILED.
-      *****************************************************************
-      * PROGRAMA: PRESTAM - PROCESAMIENTO DE PRESTAMOS Y DEVOLUCIONES *
-      * DESCRIPCION: PROCESA TRANSACCIONES DE PRESTAMO/DEVOLUCION     *
-      *              VALIDA REGLAS DE NEGOCIO Y ACTUALIZA DB2          *
-      * FORMATO ENTRADA: CSV con header. Campos delimitados por coma: *
-      *   TIPO,COD_USUARIO,COD_LIBRO,FECHA                             *
-      *****************************************************************
-
+      *
        ENVIRONMENT DIVISION.
        CONFIGURATION SECTION.
        SOURCE-COMPUTER. IBM-3090.
        OBJECT-COMPUTER. IBM-3090.
        INPUT-OUTPUT SECTION.
        FILE-CONTROL.
-           SELECT ARCHIVO-TRANSACCIONES ASSIGN TO TRANSAC
-                  ORGANIZATION IS SEQUENTIAL
-                  ACCESS MODE IS SEQUENTIAL
-                  FILE STATUS IS WS-STATUS-TRANS.
-
+           SELECT ARCHIVO-ENTRADA ASSIGN TO ENTRADA
+               ORGANIZATION IS SEQUENTIAL
+               ACCESS MODE IS SEQUENTIAL
+               FILE STATUS IS WS-STATUS-ENTRADA.
            SELECT ARCHIVO-REPORTE ASSIGN TO REPORTE
-                  ORGANIZATION IS SEQUENTIAL
-                  ACCESS MODE IS SEQUENTIAL
-                  FILE STATUS IS WS-STATUS-REPORTE.
-
+               ORGANIZATION IS SEQUENTIAL
+               ACCESS MODE IS SEQUENTIAL
+               FILE STATUS IS WS-STATUS-REPORTE.
+      *
        DATA DIVISION.
        FILE SECTION.
-       FD  ARCHIVO-TRANSACCIONES
-           RECORD CONTAINS 500 CHARACTERS
+       FD ARCHIVO-ENTRADA
+           RECORD CONTAINS 35 CHARACTERS
            BLOCK CONTAINS 0 RECORDS
-           DATA RECORD IS REG-TRANSACCION.
-       01  REG-TRANSACCION              PIC X(500).
-
-       FD  ARCHIVO-REPORTE
+           DATA RECORD IS REG-ENTRADA.
+       01 REG-ENTRADA                 PIC X(35).
+      *
+       FD ARCHIVO-REPORTE
            RECORDING MODE IS F
            RECORD CONTAINS 133 CHARACTERS
            BLOCK CONTAINS 0 RECORDS
            DATA RECORD IS REG-REPORTE.
-       01  REG-REPORTE                  PIC X(133).
-
+       01 REG-REPORTE                 PIC X(133).
+      *
        WORKING-STORAGE SECTION.
       *
-      * CONSTANTES Y VARIABLES DEL SISTEMA
+      * AREA DE COMUNICACION SQL
+      *
+           EXEC SQL
+               INCLUDE SQLCA
+           END-EXEC.
+      *
+      * HOST VARIABLES
+      *
+           EXEC SQL BEGIN DECLARE SECTION END-EXEC.
+      *
+       01 HV-PRESTAMO.
+           05 HV-PRES-NUM-PRESTAMO    PIC S9(8) COMP.
+           05 HV-PRES-COD-LIBRO       PIC X(10).
+           05 HV-PRES-COD-USUARIO     PIC X(10).
+           05 HV-PRES-FECHA-PRESTAMO  PIC X(10).
+           05 HV-PRES-FECHA-DEVOL     PIC X(10).
+           05 HV-PRES-FECHA-LIMITE    PIC X(10).
+           05 HV-PRES-ESTADO          PIC X(1).
+           05 HV-PRES-MULTA           PIC S9(5)V99 COMP-3.
+           05 HV-PRES-OBSERVACIONES   PIC X(100).
+
+       01 HV-VALIDACIONES.
+           05 HV-USU-TIPO             PIC X(1).
+           05 HV-USU-ESTADO           PIC X(1).
+           05 HV-LIB-ESTADO           PIC X(1).
+           05 HV-LIB-STOCK-DISP       PIC S9(9) COMP.
+           05 HV-CANT-PRESTAMOS       PIC S9(9) COMP.
+           05 HV-CANT-VENCIDOS        PIC S9(9) COMP.
+           05 HV-DIAS-PRESTAMO        PIC S9(9) COMP.
+           05 HV-MAX-PRESTAMOS        PIC S9(9) COMP.
+           05 HV-MULTA-DIA            PIC S9(3)V99 COMP-3.
+
+       01 HV-ESTADOS.
+           05 HV-EST-PRESTAMO         PIC A(1) VALUE 'P'.
+           05 HV-EST-DEVOLUCION       PIC A(1) VALUE 'D' .
+           05 HV-LIB-ACTIVO           PIC A(1) VALUE 'A'.
+           05 HV-LIB-INACTIVO         PIC A(1) VALUE 'I'.
+      *
+           EXEC SQL END DECLARE SECTION END-EXEC.
+      *
+      * CONSTANTES Y MENSAJES
       *
            COPY CONSTANT.
            COPY MENSAJES.
-           COPY PRESTAMO.
       *
-      * CONTADORES Y CONTROL
+      * CONTADORES
       *
-       01  WS-CONTADORES.
-           05 WS-CONT-LEIDOS            PIC 9(7) VALUE ZERO.
-           05 WS-CONT-PROCESADOS        PIC 9(7) VALUE ZERO.
-           05 WS-CONT-ERRORES           PIC 9(7) VALUE ZERO.
-           05 WS-CONT-PRESTAMOS         PIC 9(7) VALUE ZERO.
-           05 WS-CONT-DEVOLUCIONES      PIC 9(7) VALUE ZERO.
+       01 WS-CONTADORES.
+           05 WS-CONT-LEIDOS          PIC 9(7) VALUE ZERO.
+           05 WS-CONT-PROCESADOS      PIC 9(7) VALUE ZERO.
+           05 WS-CONT-ERRORES         PIC 9(7) VALUE ZERO.
       *
       * VARIABLES DE CONTROL
       *
-       01  WS-CONTROL.
-           05 WS-FIN-ARCHIVO            PIC X(1) VALUE 'N'.
-              88 WS-FIN-ARCHIVO-SI      VALUE 'S'.
-           05 WS-RESULTADO              PIC X(1) VALUE 'N'.
-              88 WS-RESULTADO-OK        VALUE 'S'.
+       01 WS-CONTROL.
+           05 WS-FIN-ARCHIVO          PIC X(1) VALUE 'N'.
+               88 WS-FIN-ARCHIVO-SI   VALUE 'S'.
+           05 WS-RESULTADO            PIC X(1) VALUE 'N'.
+               88 WS-RESULTADO-OK     VALUE 'S'.
+           05 WS-DB2-RESULTADO        PIC X(1) VALUE 'N'.
+               88 WS-DB2-OK           VALUE 'S'.
       *
       * FILE STATUS
       *
-       01  WS-FILE-STATUS.
-           05 WS-STATUS-TRANS           PIC X(2) VALUE '00'.
-              88 WS-TRANS-OK            VALUE '00'.
-              88 WS-TRANS-EOF           VALUE '10'.
-           05 WS-STATUS-REPORTE         PIC X(2) VALUE '00'.
-              88 WS-REPORTE-OK          VALUE '00'.
+       01 WS-FILE-STATUS.
+           05 WS-STATUS-ENTRADA       PIC X(2) VALUE '00'.
+               88 WS-ENTRADA-OK       VALUE '00'.
+               88 WS-ENTRADA-EOF      VALUE '10'.
+           05 WS-STATUS-REPORTE       PIC X(2) VALUE '00'.
+               88 WS-REPORTE-OK       VALUE '00'.
       *
-      * LINEA CSV COMPLETA
+      * SQL STATUS
       *
-       01  WS-CSV-LINE                  PIC X(500).
+       01 WS-SQL-STATUS.
+           05 WS-SQLCODE              PIC S9(9) COMP.
+               88 SQL-OK              VALUE 0.
+               88 SQL-NOT-FOUND       VALUE 100.
+               88 SQL-DUPLICATE       VALUE -803.
       *
-      * REGISTRO DE TRANSACCION (CAMPOS PARSEADOS DEL CSV)
+      * REGISTRO DE ENTRADA
       *
-       01  WS-TRANSACCION.
-           05 WS-TRANS-TIPO             PIC X(1).
-              88 TRANS-PRESTAMO         VALUE 'P'.
-              88 TRANS-DEVOLUCION       VALUE 'D'.
-           05 WS-TRANS-COD-USUARIO      PIC X(10).
-           05 WS-TRANS-COD-LIBRO        PIC X(10).
-           05 WS-TRANS-FECHA            PIC X(10).
-      *
-      * FLAG PARA DETECTAR PRIMER REGISTRO (HEADER DEL CSV)
-      *
-       01  WS-PRIMER-REGISTRO           PIC X(1) VALUE 'S'.
-          88 WS-ES-HEADER               VALUE 'S'.
-      *
-      * AREAS DE TRABAJO PARA REGLAS DE NEGOCIO
-      *
-       01  WS-DIAS-PRESTAMO             PIC 9(2).
-       01  WS-MAX-LIBROS                PIC 9(2).
-       01  WS-LIBROS-ACTUALES           PIC 9(2) VALUE ZERO.
-       01  WS-STOCK-DISPONIBLE          PIC 9(3) VALUE ZERO.
-       01  WS-FECHA-DEVOLUCION          PIC X(10).
-       01  WS-FECHA-LIMITE              PIC X(10).
-       01  WS-FECHA-PROCESO             PIC X(10).
-       01  WS-MULTA-CALCULADA           PIC 9(5)V99 VALUE ZERO.
+       01 WS-REGISTRO-ENTRADA.
+           05 WS-ENT-TIPO-TRANS       PIC X(1).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-COD-USUARIO      PIC X(10).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-COD-LIBRO        PIC X(10).
+           05 FILLER                  PIC X(1).
+           05 WS-ENT-FECHA            PIC X(10).
+           05 FILLER                  PIC X(1).
       *
       * LINEAS DE REPORTE
       *
            COPY LINREP.
       *
-       01  WS-NUMERO-PAGINA             PIC 9(3) VALUE 1.
-       01  WS-CONTADOR-LINEAS           PIC 9(2) VALUE 99.
 
+       01 WS-FECHA-PROCESO            PIC X(10).
+       01 WS-NUMERO-PAGINA            PIC 9(3) VALUE 1.
+       01 WS-CONTADOR-LINEAS          PIC 9(2) VALUE 99.
       *
-      * DECLARACIONES DB2
-      *
-           EXEC SQL INCLUDE SQLCA END-EXEC.
-      *
-      * VARIABLES HOST PARA DB2
-      *
-       01  DCL-PRESTAMO.
-           05 DCL-PRES-NUMERO           PIC S9(8) USAGE COMP-3.
-           05 DCL-PRES-COD-LIBRO        PIC X(10).
-           05 DCL-PRES-COD-USUARIO      PIC X(10).
-           05 DCL-PRES-FECHA-PRESTAMO   PIC X(10).
-           05 DCL-PRES-FECHA-DEVOLUCION PIC X(10).
-           05 DCL-PRES-FECHA-LIMITE     PIC X(10).
-           05 DCL-PRES-ESTADO           PIC X(1).
-           05 DCL-PRES-MULTA            PIC S9(5)V99 USAGE COMP-3.
-           05 DCL-PRES-OBSERVACIONES    PIC X(100).
-      *
-       01  DCL-LIBRO-STOCK.
-           05 DCL-LIB-CODIGO-STK        PIC X(10).
-           05 DCL-LIB-STOCK-DISP        PIC S9(3) USAGE COMP-3.
-      *
-       01  DCL-USUARIO-PREST.
-           05 DCL-USU-CODIGO-PREST      PIC X(10).
-           05 DCL-USU-TIPO-PREST        PIC X(1).
-      *
-       01  DCL-CONTADOR-PRESTAMOS       PIC S9(2) USAGE COMP-3.
-
-        PROCEDURE DIVISION.
-      *
-      * PROGRAMA PRINCIPAL
+       PROCEDURE DIVISION.
       *
        MAIN-PROGRAM.
            PERFORM INICIALIZAR
-           PERFORM PROCESAR-TRANSACCIONES
+           PERFORM PROCESAR-ARCHIVO
            PERFORM FINALIZAR
            STOP RUN.
       *
@@ -157,47 +167,35 @@
            PERFORM ABRIR-ARCHIVOS
            PERFORM ESCRIBIR-CABECERA-REPORTE.
       *
-       PROCESAR-TRANSACCIONES.
-           PERFORM LEER-TRANSACCION
+       PROCESAR-ARCHIVO.
+           PERFORM LEER-ENTRADA
            PERFORM UNTIL WS-FIN-ARCHIVO-SI
-               MOVE 'S' TO WS-RESULTADO
-               EVALUATE TRUE
-                   WHEN TRANS-PRESTAMO
-                        PERFORM PROCESAR-PRESTAMO
-                   WHEN TRANS-DEVOLUCION
-                        PERFORM PROCESAR-DEVOLUCION
-                   WHEN OTHER
-                        MOVE 'N' TO WS-RESULTADO
-                        DISPLAY 'TIPO TRANSACCION INVALIDO: '
-                                WS-TRANS-TIPO
-               END-EVALUATE
+               PERFORM VALIDAR-REGISTRO
                IF WS-RESULTADO-OK
-                   ADD 1 TO WS-CONT-PROCESADOS
+                   PERFORM PROCESAR-REGISTRO
                ELSE
-                   ADD 1 TO WS-CONT-ERRORES
+                   PERFORM ESCRIBIR-ERROR
                END-IF
-               PERFORM LEER-TRANSACCION
+               PERFORM LEER-ENTRADA
            END-PERFORM.
       *
        FINALIZAR.
            PERFORM ESCRIBIR-TOTALES
            PERFORM CERRAR-ARCHIVOS
-           DISPLAY 'TRANSACCIONES LEIDAS: ' WS-CONT-LEIDOS
-           DISPLAY 'PRESTAMOS PROCESADOS: ' WS-CONT-PRESTAMOS
-           DISPLAY 'DEVOLUCIONES PROCESADAS: ' WS-CONT-DEVOLUCIONES
-           DISPLAY 'TRANSACCIONES CON ERROR: ' WS-CONT-ERRORES
+           DISPLAY 'REGISTROS LEIDOS:     ' WS-CONT-LEIDOS
+           DISPLAY 'REGISTROS PROCESADOS: ' WS-CONT-PROCESADOS
+           DISPLAY 'REGISTROS CON ERROR:  ' WS-CONT-ERRORES
            DISPLAY 'PROGRAMA TERMINADO NORMALMENTE'.
       *
       * RUTINAS DE ARCHIVO
       *
        ABRIR-ARCHIVOS.
-           OPEN INPUT  ARCHIVO-TRANSACCIONES
-           IF NOT WS-TRANS-OK
-               DISPLAY 'ERROR AL ABRIR ARCHIVO TRANSACCIONES: '
-                       WS-STATUS-TRANS
+           OPEN INPUT ARCHIVO-ENTRADA
+           IF NOT WS-ENTRADA-OK
+               DISPLAY 'ERROR AL ABRIR ARCHIVO ENTRADA: '
+                       WS-STATUS-ENTRADA
                STOP RUN
            END-IF
-
            OPEN OUTPUT ARCHIVO-REPORTE
            IF NOT WS-REPORTE-OK
                DISPLAY 'ERROR AL ABRIR ARCHIVO REPORTE: '
@@ -205,188 +203,366 @@
                STOP RUN
            END-IF.
       *
-       LEER-TRANSACCION.
-           READ ARCHIVO-TRANSACCIONES INTO WS-CSV-LINE
+       LEER-ENTRADA.
+           READ ARCHIVO-ENTRADA INTO WS-REGISTRO-ENTRADA
                AT END MOVE 'S' TO WS-FIN-ARCHIVO
-               NOT AT END
-                   IF WS-ES-HEADER
-                       MOVE 'N' TO WS-PRIMER-REGISTRO
-                   ELSE
-                       PERFORM PARSE-CSV
-                       ADD 1 TO WS-CONT-LEIDOS
-                   END-IF
+               NOT AT END ADD 1 TO WS-CONT-LEIDOS
            END-READ.
       *
-       PARSE-CSV.
-           MOVE SPACES TO WS-TRANSACCION
-           UNSTRING WS-CSV-LINE DELIMITED BY ','
-               INTO WS-TRANS-TIPO
-                    WS-TRANS-COD-USUARIO
-                    WS-TRANS-COD-LIBRO
-                    WS-TRANS-FECHA
-           END-UNSTRING.
-      *
        CERRAR-ARCHIVOS.
-           CLOSE ARCHIVO-TRANSACCIONES
+           CLOSE ARCHIVO-ENTRADA
            CLOSE ARCHIVO-REPORTE.
       *
-      * RUTINAS DE PROCESO DE PRESTAMO
+      * RUTINAS DE PROCESO
       *
-       PROCESAR-PRESTAMO.
-           PERFORM VALIDAR-USUARIO
-           IF WS-RESULTADO-OK
-               PERFORM VALIDAR-LIBRO
+       VALIDAR-REGISTRO.
+           MOVE 'S' TO WS-RESULTADO
+           IF NOT ( WS-ENT-TIPO-TRANS = 'P'
+                    OR WS-ENT-TIPO-TRANS = 'D')
+               MOVE 'N' TO WS-RESULTADO
            END-IF
-           IF WS-RESULTADO-OK
-               PERFORM VALIDAR-TOPE-USUARIO
+           IF WS-ENT-COD-USUARIO = SPACES
+               MOVE 'N' TO WS-RESULTADO
            END-IF
-           IF WS-RESULTADO-OK
-               PERFORM CALCULAR-FECHAS-PRESTAMO
+           IF WS-ENT-COD-LIBRO = SPACES
+               MOVE 'N' TO WS-RESULTADO
            END-IF
-           IF WS-RESULTADO-OK
-               PERFORM REGISTRAR-PRESTAMO-DB2
-           END-IF
-           IF WS-RESULTADO-OK
-               ADD 1 TO WS-CONT-PRESTAMOS
-               PERFORM ESCRIBIR-DETALLE-REPORTE
+           IF WS-ENT-FECHA = SPACES
+               MOVE 'N' TO WS-RESULTADO
            END-IF.
       *
-      * RUTINAS DE PROCESO DE DEVOLUCION
-      *
-       PROCESAR-DEVOLUCION.
-           PERFORM VALIDAR-USUARIO
-           IF WS-RESULTADO-OK
-               PERFORM BUSCAR-PRESTAMO-PENDIENTE
-           END-IF
-           IF WS-RESULTADO-OK
-               PERFORM CALCULAR-MULTA
-           END-IF
-           IF WS-RESULTADO-OK
-               PERFORM REGISTRAR-DEVOLUCION-DB2
-           END-IF
-           IF WS-RESULTADO-OK
-               ADD 1 TO WS-CONT-DEVOLUCIONES
+       PROCESAR-REGISTRO.
+           PERFORM MOVER-DATOS-HOST-VARIABLES
+           MOVE 'S' TO WS-DB2-RESULTADO
+           EVALUATE WS-ENT-TIPO-TRANS
+               WHEN 'P'
+                   PERFORM VALIDAR-PRESTAMO-DB2
+                   IF WS-DB2-OK
+                       PERFORM INSERTAR-PRESTAMO-DB2
+                   END-IF
+                   IF WS-DB2-OK
+                       PERFORM DESCONTAR-STOCK-DB2
+                   END-IF
+                   IF WS-DB2-OK
+                       PERFORM COMMIT-TRANSACCION
+                   ELSE
+                       PERFORM ROLLBACK-TRANSACCION
+                   END-IF
+               WHEN 'D'
+                   PERFORM OBTENER-USUARIO-DB2
+                   IF WS-DB2-OK
+                      PERFORM OBTENER-PRESTAMO-PENDIENTE
+                   END-IF
+                   IF WS-DB2-OK
+                       PERFORM ACTUALIZAR-DEVOLUCION-DB2
+                   END-IF
+                   IF WS-DB2-OK
+                       PERFORM SUMAR-STOCK-DB2
+                   END-IF
+                   IF WS-DB2-OK
+                       PERFORM COMMIT-TRANSACCION
+                   ELSE
+                       PERFORM ROLLBACK-TRANSACCION
+                   END-IF
+           END-EVALUATE
+           IF WS-DB2-OK
                PERFORM ESCRIBIR-DETALLE-REPORTE
+               ADD 1 TO WS-CONT-PROCESADOS
            END-IF.
       *
-       * VALIDACIONES DE NEGOCIO
-       *
-        VALIDAR-USUARIO.
-            IF WS-TRANS-COD-USUARIO = SPACES
-                MOVE 'N' TO WS-RESULTADO
-                DISPLAY 'ERROR: CODIGO USUARIO VACIO'
-                EXIT PARAGRAPH
-            END-IF.
-       *    TODO: EXEC SQL SELECT USU_CODIGO, USU_TIPO_USUARIO
-       *          INTO :DCL-USU-CODIGO-PREST, :DCL-USU-TIPO-PREST
-       *          FROM KC02814.USUARIOS
-       *          WHERE USU_CODIGO = :WS-TRANS-COD-USUARIO
-       *            AND USU_ESTADO = 'A'
-       *          IF SQLCODE NOT = 0 THEN MOVE 'N' TO WS-RESULTADO
-       *          END-EXEC.
-       *
-       *    TODO: Verificar que el usuario no tenga prestamos vencidos
-       *          SELECT COUNT(*) INTO :DCL-CONTADOR-PRESTAMOS
-       *          FROM KC02814.PRESTAMOS
-       *          WHERE PRES_CODIGO_USUARIO = :WS-TRANS-COD-USUARIO
-       *            AND (PRES_ESTADO = 'V'
-       *              OR (PRES_ESTADO = 'P'
-       *                  AND PRES_FECHA_LIMITE < CURRENT DATE))
-       *          IF COUNT > 0 THEN no permitir prestamo (consigna p3)
-       *          END-EXEC.
-       *
-        VALIDAR-LIBRO.
-            IF WS-TRANS-COD-LIBRO = SPACES
-                MOVE 'N' TO WS-RESULTADO
-                DISPLAY 'ERROR: CODIGO LIBRO VACIO'
-                EXIT PARAGRAPH
-            END-IF.
-       *    TODO: EXEC SQL SELECT LIB_STOCK_DISPONIBLE
-       *          INTO :DCL-LIB-STOCK-DISP
-       *          FROM KC02814.LIBROS
-       *          WHERE LIB_CODIGO = :WS-TRANS-COD-LIBRO
-       *            AND LIB_ESTADO = 'A'
-       *          IF SQLCODE NOT = 0 OR DCL-LIB-STOCK-DISP <= 0
-       *          THEN MOVE 'N' TO WS-RESULTADO
-       *          END-EXEC.
-       *
-        VALIDAR-TOPE-USUARIO.
-       *    TODO: EXEC SQL SELECT COUNT(*)
-       *          INTO :DCL-CONTADOR-PRESTAMOS
-       *          FROM KC02814.PRESTAMOS
-       *          WHERE PRES_CODIGO_USUARIO = :WS-TRANS-COD-USUARIO
-       *            AND PRES_ESTADO = 'P'
-       *          END-EXEC.
-       *    TODO: Comparar DCL-USU-TIPO-PREST:
-       *          'E' -> CONST-MAX-LIBROS-EST (3)
-       *          'D' -> CONST-MAX-LIBROS-DOC (10)
-       *          'A' -> CONST-MAX-LIBROS-ADM (5)
-       *          IF DCL-CONTADOR-PRESTAMOS >= limite THEN error.
-       *
-        CALCULAR-FECHAS-PRESTAMO.
-       *    TODO: Determinar dias segun tipo usuario:
-       *          'E' -> MOVE CONST-DIAS-PRESTAMO-EST TO WS-DIAS-PRESTAMO
-       *          'D' -> MOVE CONST-DIAS-PRESTAMO-DOC TO WS-DIAS-PRESTAMO
-       *          'A' -> MOVE CONST-DIAS-PRESTAMO-ADM TO WS-DIAS-PRESTAMO
-       *    TODO: Sumar WS-DIAS-PRESTAMO a WS-FECHA-PROCESO usando
-       *          FUNCTION INTEGER-OF-DATE + FUNCTION DATE-OF-INTEGER
-       *          para obtener WS-FECHA-LIMITE (formato YYYYMMDD).
-       *
-        BUSCAR-PRESTAMO-PENDIENTE.
-       *    TODO: EXEC SQL SELECT PRES_NUMERO, PRES_FECHA_LIMITE
-       *          INTO :DCL-PRES-NUMERO, :DCL-PRES-FECHA-LIMITE
-       *          FROM KC02814.PRESTAMOS
-       *          WHERE PRES_CODIGO_USUARIO = :WS-TRANS-COD-USUARIO
-       *            AND PRES_CODIGO_LIBRO = :WS-TRANS-COD-LIBRO
-       *            AND PRES_ESTADO = 'P'
-       *          IF SQLCODE NOT = 0 THEN no hay prestamo pendiente
-       *          END-EXEC.
-       *
-        CALCULAR-MULTA.
-       *    TODO: Calcular dias de atraso:
-       *          dias_atraso = WS-FECHA-PROCESO - PRES-FECHA-LIMITE
-       *          usando FUNCTION INTEGER-OF-DATE en ambas fechas
-       *          IF dias_atraso > 0 THEN
-       *            COMPUTE WS-MULTA-CALCULADA =
-       *                    dias_atraso * CONST-MULTA-DIA
-       *          ELSE MOVE ZERO TO WS-MULTA-CALCULADA.
-       *
-       * OPERACIONES DB2
-       *
-        REGISTRAR-PRESTAMO-DB2.
-       *    TODO: EXEC SQL
-       *          INSERT INTO KC02814.PRESTAMOS
-       *            (PRES_NUMERO, PRES_CODIGO_LIBRO, PRES_CODIGO_USUARIO,
-       *             PRES_FECHA_PRESTAMO, PRES_FECHA_DEVOLUCION,
-       *             PRES_FECHA_LIMITE, PRES_ESTADO, PRES_MULTA,
-       *             PRES_OBSERVACIONES)
-       *          VALUES
-       *            (NEXT VALUE FOR KC02814.SEQ_PRESTAMOS,
-       *             :WS-TRANS-COD-LIBRO, :WS-TRANS-COD-USUARIO,
-       *             :WS-FECHA-PROCESO, SPACES,
-       *             :WS-FECHA-LIMITE, 'P', 0, SPACES)
-       *          END-EXEC.
-       *    TODO: EXEC SQL
-       *          UPDATE KC02814.LIBROS
-       *          SET LIB_STOCK_DISPONIBLE = LIB_STOCK_DISPONIBLE - 1
-       *          WHERE LIB_CODIGO = :WS-TRANS-COD-LIBRO
-       *          END-EXEC.
-       *    TODO: IF SQLCODE = 0 THEN EXEC SQL COMMIT END-EXEC.
-       *
-        REGISTRAR-DEVOLUCION-DB2.
-       *    TODO: EXEC SQL
-       *          UPDATE KC02814.PRESTAMOS
-       *          SET PRES_ESTADO = 'D',
-       *              PRES_FECHA_DEVOLUCION = :WS-FECHA-PROCESO,
-       *              PRES_MULTA = :WS-MULTA-CALCULADA
-       *          WHERE PRES_NUMERO = :DCL-PRES-NUMERO
-       *          END-EXEC.
-       *    TODO: EXEC SQL
-       *          UPDATE KC02814.LIBROS
-       *          SET LIB_STOCK_DISPONIBLE = LIB_STOCK_DISPONIBLE + 1
-       *          WHERE LIB_CODIGO = :WS-TRANS-COD-LIBRO
-       *          END-EXEC.
-       *    TODO: IF SQLCODE = 0 THEN EXEC SQL COMMIT END-EXEC.
+       VALIDAR-PRESTAMO-DB2.
+           PERFORM OBTENER-USUARIO-DB2
+           IF WS-DB2-OK
+               PERFORM OBTENER-LIBRO-DB2
+           END-IF
+           IF WS-DB2-OK
+               PERFORM OBTENER-PARAMETROS-USUARIO
+           END-IF
+           IF WS-DB2-OK
+               PERFORM CONTAR-PRESTAMOS-ACTIVOS
+           END-IF
+           IF WS-DB2-OK
+               PERFORM CONTAR-PRESTAMOS-VENCIDOS
+           END-IF.
+      *
+       OBTENER-USUARIO-DB2.
+           EXEC SQL
+               SELECT TIPO_USUARIO, ESTADO
+                 INTO :HV-USU-TIPO, :HV-USU-ESTADO
+                 FROM KC03B1D.USUARIOS
+                WHERE COD_USUARIO = :HV-PRES-COD-USUARIO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                   IF HV-USU-ESTADO NOT = 'A'
+                       DISPLAY 'USUARIO INACTIVO: '
+                               HV-PRES-COD-USUARIO
+                       MOVE 'N' TO WS-DB2-RESULTADO
+                       ADD 1 TO WS-CONT-ERRORES
+                   END-IF
+               WHEN SQL-NOT-FOUND
+                   DISPLAY 'USUARIO NO EXISTE: '
+                           HV-PRES-COD-USUARIO
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL USUARIO: ' SQLCODE
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       OBTENER-LIBRO-DB2.
+           EXEC SQL
+               SELECT ESTADO, STOCK_DISPONIBLE
+                 INTO :HV-LIB-ESTADO, :HV-LIB-STOCK-DISP
+                 FROM KC03B1D.LIBROS
+                WHERE COD_LIBRO = :HV-PRES-COD-LIBRO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                   IF HV-LIB-ESTADO NOT = 'A'
+                       DISPLAY 'LIBRO INACTIVO: '
+                               HV-PRES-COD-LIBRO
+                       MOVE 'N' TO WS-DB2-RESULTADO
+                       ADD 1 TO WS-CONT-ERRORES
+                   ELSE
+                       IF HV-LIB-STOCK-DISP <= ZERO
+                           DISPLAY 'LIBRO SIN STOCK: '
+                                   HV-PRES-COD-LIBRO
+                           MOVE 'N' TO WS-DB2-RESULTADO
+                           ADD 1 TO WS-CONT-ERRORES
+                       END-IF
+                   END-IF
+               WHEN SQL-NOT-FOUND
+                   DISPLAY 'LIBRO NO EXISTE: '
+                           HV-PRES-COD-LIBRO
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL LIBRO: ' SQLCODE
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       OBTENER-PARAMETROS-USUARIO.
+           EVALUATE HV-USU-TIPO
+               WHEN 'E'
+                   MOVE CONST-DIAS-PRESTAMO-EST TO HV-DIAS-PRESTAMO
+                   MOVE CONST-MAX-LIBROS-EST    TO HV-MAX-PRESTAMOS
+               WHEN 'D'
+                   MOVE CONST-DIAS-PRESTAMO-DOC TO HV-DIAS-PRESTAMO
+                   MOVE CONST-MAX-LIBROS-DOC    TO HV-MAX-PRESTAMOS
+               WHEN 'A'
+                   MOVE CONST-DIAS-PRESTAMO-ADM TO HV-DIAS-PRESTAMO
+                   MOVE CONST-MAX-LIBROS-ADM    TO HV-MAX-PRESTAMOS
+               WHEN OTHER
+                   DISPLAY 'TIPO DE USUARIO INVALIDO: ' HV-USU-TIPO
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       CONTAR-PRESTAMOS-ACTIVOS.
+           DISPLAY 'Usuario: ' HV-PRES-COD-USUARIO
+           EXEC SQL
+               SELECT COUNT(*)
+                 INTO :HV-CANT-PRESTAMOS
+                 FROM KC03B1D.PRESTAMOS
+                WHERE COD_USUARIO = :HV-PRES-COD-USUARIO
+                  AND ESTADO = :HV-EST-PRESTAMO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           IF NOT SQL-OK
+               DISPLAY 'ERROR SQL CANT PRESTAMOS: ' SQLCODE
+               DISPLAY 'ESTADO ERROR SQL CANT PRESTAMOS: ' SQLSTATE
+               MOVE 'N' TO WS-DB2-RESULTADO
+               ADD 1 TO WS-CONT-ERRORES
+           END-IF
+           IF WS-DB2-OK
+              AND HV-CANT-PRESTAMOS >= HV-MAX-PRESTAMOS
+               DISPLAY 'USUARIO SUPERA MAXIMO DE PRESTAMOS: '
+                       HV-PRES-COD-USUARIO
+               MOVE 'N' TO WS-DB2-RESULTADO
+               ADD 1 TO WS-CONT-ERRORES
+           END-IF.
+      *
+       CONTAR-PRESTAMOS-VENCIDOS.
+           EXEC SQL
+               SELECT COUNT(*)
+                 INTO :HV-CANT-VENCIDOS
+                 FROM KC03B1D.PRESTAMOS
+                WHERE COD_USUARIO = :HV-PRES-COD-USUARIO
+                  AND ESTADO = :HV-EST-PRESTAMO
+                  AND FECHA_LIMITE < DATE(:HV-PRES-FECHA-PRESTAMO)
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           IF NOT SQL-OK
+               DISPLAY 'ERROR SQL PRESTAMOS VENCIDOS: ' SQLCODE
+               MOVE 'N' TO WS-DB2-RESULTADO
+               ADD 1 TO WS-CONT-ERRORES
+           END-IF
+           IF WS-DB2-OK
+              AND HV-CANT-VENCIDOS > ZERO
+               DISPLAY 'USUARIO CON PRESTAMOS VENCIDOS: '
+                       HV-PRES-COD-USUARIO
+               MOVE 'N' TO WS-DB2-RESULTADO
+               ADD 1 TO WS-CONT-ERRORES
+           END-IF.
+      *
+       OBTENER-PRESTAMO-PENDIENTE.
+           EXEC SQL
+               SELECT NUM_PRESTAMO
+                 INTO :HV-PRES-NUM-PRESTAMO
+                 FROM KC03B1D.PRESTAMOS
+                WHERE COD_LIBRO = :HV-PRES-COD-LIBRO
+                  AND COD_USUARIO = :HV-PRES-COD-USUARIO
+                  AND ESTADO = :HV-EST-PRESTAMO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           IF NOT SQL-OK
+               MOVE 'N' TO WS-DB2-RESULTADO
+               ADD 1 TO WS-CONT-ERRORES
+           END-IF.
+      *
+      *
+       MOVER-DATOS-HOST-VARIABLES.
+           MOVE ZERO                  TO HV-PRES-NUM-PRESTAMO
+           MOVE WS-ENT-COD-LIBRO      TO HV-PRES-COD-LIBRO
+           MOVE WS-ENT-COD-USUARIO    TO HV-PRES-COD-USUARIO
+           MOVE WS-ENT-FECHA          TO HV-PRES-FECHA-PRESTAMO
+           MOVE WS-ENT-FECHA          TO HV-PRES-FECHA-DEVOL
+           MOVE ZERO                  TO HV-PRES-MULTA
+           MOVE CONST-MULTA-DIA       TO HV-MULTA-DIA
+           MOVE SPACES                TO HV-PRES-OBSERVACIONES
+           IF WS-ENT-TIPO-TRANS = 'P'
+               MOVE 'P'               TO HV-PRES-ESTADO
+           ELSE
+               MOVE 'D'               TO HV-PRES-ESTADO
+           END-IF.
+      *
+       INSERTAR-PRESTAMO-DB2.
+           EXEC SQL
+               INSERT INTO KC03B1D.PRESTAMOS
+                   (NUM_PRESTAMO, COD_LIBRO, COD_USUARIO,
+                    FECHA_PRESTAMO, FECHA_LIMITE, ESTADO,
+                    MULTA, OBSERVACIONES)
+               VALUES
+                   (NEXT VALUE FOR KC03B1D.SEQ_PRESTAMOS,
+                    :HV-PRES-COD-LIBRO, :HV-PRES-COD-USUARIO,
+                    DATE(:HV-PRES-FECHA-PRESTAMO),
+                    DATE(:HV-PRES-FECHA-PRESTAMO) +
+                    :HV-DIAS-PRESTAMO DAYS,
+                    :HV-PRES-ESTADO, :HV-PRES-MULTA,
+                    :HV-PRES-OBSERVACIONES)
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                   MOVE 'S' TO WS-DB2-RESULTADO
+               WHEN SQL-DUPLICATE
+                   DISPLAY 'PRESTAMO YA EXISTE: ' HV-PRES-COD-LIBRO
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL INSERT PRESTAMO: ' SQLCODE
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       DESCONTAR-STOCK-DB2.
+           EXEC SQL
+               UPDATE KC03B1D.LIBROS
+                  SET STOCK_DISPONIBLE = STOCK_DISPONIBLE - 1
+                WHERE COD_LIBRO = :HV-PRES-COD-LIBRO
+                  AND ESTADO = :HV-LIB-ACTIVO
+                  AND STOCK_DISPONIBLE > 0
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                   IF SQLERRD(3) > ZERO
+                       MOVE 'S' TO WS-DB2-RESULTADO
+                   ELSE
+                       DISPLAY 'NO SE PUDO DESCONTAR STOCK: '
+                               HV-PRES-COD-LIBRO
+                       MOVE 'N' TO WS-DB2-RESULTADO
+                       ADD 1 TO WS-CONT-ERRORES
+                   END-IF
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL DESCONTAR STOCK: ' SQLCODE
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       ACTUALIZAR-DEVOLUCION-DB2.
+           EXEC SQL
+               UPDATE KC03B1D.PRESTAMOS
+                  SET FECHA_DEVOL = DATE(:HV-PRES-FECHA-DEVOL),
+                      ESTADO = :HV-PRES-ESTADO,
+                      MULTA =
+                        CASE
+                          WHEN DATE(:HV-PRES-FECHA-DEVOL) > FECHA_LIMITE
+                          THEN DECIMAL(
+                            (DAYS(DATE(:HV-PRES-FECHA-DEVOL))
+                             - DAYS(FECHA_LIMITE))
+                            * :HV-MULTA-DIA, 7, 2)
+                          ELSE 0.00
+                        END
+                WHERE NUM_PRESTAMO = :HV-PRES-NUM-PRESTAMO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                   IF SQLERRD(3) > ZERO
+                       MOVE 'S' TO WS-DB2-RESULTADO
+                   ELSE
+                       DISPLAY 'NO SE ACTUALIZO DEVOLUCION: '
+                               HV-PRES-COD-USUARIO ' '
+                               HV-PRES-COD-LIBRO
+                       MOVE 'N' TO WS-DB2-RESULTADO
+                       ADD 1 TO WS-CONT-ERRORES
+                   END-IF
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL DEVOLUCION: ' SQLCODE
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       SUMAR-STOCK-DB2.
+           EXEC SQL
+               UPDATE KC03B1D.LIBROS
+                  SET STOCK_DISPONIBLE = STOCK_DISPONIBLE + 1
+                WHERE COD_LIBRO = :HV-PRES-COD-LIBRO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                   IF SQLERRD(3) > ZERO
+                       MOVE 'S' TO WS-DB2-RESULTADO
+                   ELSE
+                       DISPLAY 'NO SE PUDO SUMAR STOCK: '
+                               HV-PRES-COD-LIBRO
+                       MOVE 'N' TO WS-DB2-RESULTADO
+                       ADD 1 TO WS-CONT-ERRORES
+                   END-IF
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL SUMAR STOCK: ' SQLCODE
+                   MOVE 'N' TO WS-DB2-RESULTADO
+                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       COMMIT-TRANSACCION.
+           EXEC SQL COMMIT END-EXEC.
+      *
+       ROLLBACK-TRANSACCION.
+           EXEC SQL ROLLBACK END-EXEC.
+      *
+       ESCRIBIR-ERROR.
+           DISPLAY 'REGISTRO CON ERROR - LINEA: ' WS-CONT-LEIDOS
+           DISPLAY 'USUARIO: ' WS-ENT-COD-USUARIO
+           DISPLAY 'LIBRO:   ' WS-ENT-COD-LIBRO
+           ADD 1 TO WS-CONT-ERRORES.
       *
       * RUTINAS DE REPORTE
       *
@@ -396,39 +572,47 @@
            END-IF.
       *
        SALTO-PAGINA.
-           WRITE REG-REPORTE FROM LINEA-CABECERA-1 AFTER ADVANCING PAGE
+           WRITE REG-REPORTE FROM LINEA-CABECERA-1
+               AFTER ADVANCING PAGE
            WRITE REG-REPORTE FROM LINEA-CABECERA-2
-                 AFTER ADVANCING 1 LINE
-           MOVE WS-FECHA-PROCESO TO LIN-FECHA
-           MOVE 'REPORTE DE PRESTAMOS Y DEVOLUCIONES'
-                 TO LIN-TITULO-REPORTE
-           MOVE WS-NUMERO-PAGINA TO LIN-NUMERO-PAGINA
+               AFTER ADVANCING 1 LINE
+           MOVE WS-FECHA-PROCESO      TO LIN-FECHA
+           MOVE 'REPORTE DE PROCESO DE PRESTAMOS'
+                                      TO LIN-TITULO-REPORTE
+           MOVE WS-NUMERO-PAGINA      TO LIN-NUMERO-PAGINA
            WRITE REG-REPORTE FROM LINEA-CABECERA-3
-                 AFTER ADVANCING 2 LINES
+               AFTER ADVANCING 2 LINES
            WRITE REG-REPORTE FROM LINEA-SEPARADOR
-                 AFTER ADVANCING 1 LINE
-           MOVE 1 TO WS-CONTADOR-LINEAS
-           ADD 1 TO WS-NUMERO-PAGINA.
+               AFTER ADVANCING 1 LINE
+           WRITE REG-REPORTE FROM LINEA-TITULO-PRESTAMOS
+               AFTER ADVANCING 2 LINES
+           WRITE REG-REPORTE FROM LINEA-SEPARADOR
+               AFTER ADVANCING 1 LINE
+           MOVE 1                     TO WS-CONTADOR-LINEAS
+           ADD 1                      TO WS-NUMERO-PAGINA.
       *
        ESCRIBIR-DETALLE-REPORTE.
            IF WS-CONTADOR-LINEAS > 55
                PERFORM SALTO-PAGINA
            END-IF
-           DISPLAY 'TRANSACCION PROCESADA OK - TIPO: '
-                   WS-TRANS-TIPO
-                   ' USUARIO: ' WS-TRANS-COD-USUARIO
-                   ' LIBRO: ' WS-TRANS-COD-LIBRO
-           ADD 1 TO WS-CONTADOR-LINEAS.
+           MOVE WS-ENT-TIPO-TRANS     TO LIN-PRE-TIPO
+           MOVE HV-PRES-COD-USUARIO   TO LIN-PRE-USUARIO
+           MOVE HV-PRES-COD-LIBRO     TO LIN-PRE-LIBRO
+           MOVE HV-PRES-FECHA-PRESTAMO TO LIN-PRE-FECHA
+           MOVE HV-PRES-ESTADO        TO LIN-PRE-ESTADO
+           WRITE REG-REPORTE FROM LINEA-DETALLE-PRESTAMO
+               AFTER ADVANCING 1 LINE
+           ADD 1                      TO WS-CONTADOR-LINEAS.
       *
        ESCRIBIR-TOTALES.
-           WRITE REG-REPORTE FROM LINEA-SEPARADOR
-                 AFTER ADVANCING 3 LINES
-           DISPLAY '--- RESUMEN FINAL ---'
-           DISPLAY 'PRESTAMOS OK: ' WS-CONT-PRESTAMOS
-           DISPLAY 'DEVOLUCIONES OK: ' WS-CONT-DEVOLUCIONES
-           DISPLAY 'ERRORES: ' WS-CONT-ERRORES.
+           MOVE WS-CONT-LEIDOS        TO LIN-TOTAL-REGISTROS
+           WRITE REG-REPORTE FROM LINEA-TOTAL-REGISTROS
+               AFTER ADVANCING 3 LINES
+           MOVE WS-CONT-ERRORES       TO LIN-TOTAL-ERRORES
+           WRITE REG-REPORTE FROM LINEA-TOTAL-ERRORES
+               AFTER ADVANCING 1 LINE.
       *
-      * RUTINAS DE UTILIDAD
-      *
-        OBTENER-FECHA-PROCESO.
-            ACCEPT WS-FECHA-PROCESO FROM DATE YYYYMMDD.
+       OBTENER-FECHA-PROCESO.
+           ACCEPT WS-FECHA-PROCESO FROM DATE YYYYMMDD
+           INSPECT WS-FECHA-PROCESO
+               REPLACING ALL '/' BY '-'.

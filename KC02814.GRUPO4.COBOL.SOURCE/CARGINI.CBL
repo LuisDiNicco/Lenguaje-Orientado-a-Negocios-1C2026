@@ -246,13 +246,13 @@
                    (COD_LIBRO, TITULO, AUTOR, EDITORIAL,
                     ANIO_PUBLICACION, CATEGORIA,
                     STOCK_TOTAL, STOCK_DISPONIBLE,
-                    UBICACION, ESTADO)
+                    UBICACION, FECHA_ALTA, ESTADO)
                VALUES
                    (:HV-LIB-CODIGO, :HV-LIB-TITULO,
                     :HV-LIB-AUTOR, :HV-LIB-EDITORIAL,
                     :HV-LIB-ANIO, :HV-LIB-CATEGORIA,
                     :HV-LIB-STOCK-TOTAL, :HV-LIB-STOCK-DISP,
-                    :HV-LIB-UBICACION, :HV-LIB-ESTADO)
+                    :HV-LIB-UBICACION, CURRENT DATE, :HV-LIB-ESTADO)
            END-EXEC
            MOVE SQLCODE TO WS-SQLCODE
            EVALUATE TRUE
