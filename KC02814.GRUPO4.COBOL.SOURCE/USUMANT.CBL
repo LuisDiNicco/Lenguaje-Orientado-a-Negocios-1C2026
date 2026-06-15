@@ -1,5 +1,5 @@
       ***************************************************************
-      * PROGRAMA: CARGINI - CARGA INICIAL DE LIBROS EN DB2         *
+      * PROGRAMA: USUMANT - MANTENIMIENTO DE USUARIOS EN DB2      *
       *                                                            *
       * CONSIDERACIONES PARA ADAPTAR A OTROS PROGRAMAS:            *
       * I)   REEMPLAZAR KC03XXX EN EL INSERT POR EL USUARIO OWNER  *
@@ -39,17 +39,17 @@
        DATA DIVISION.
        FILE SECTION.
        FD ARCHIVO-ENTRADA
-           RECORD CONTAINS 207 CHARACTERS
+           RECORD CONTAINS 210 CHARACTERS
            BLOCK CONTAINS 0 RECORDS
            DATA RECORD IS REG-ENTRADA.
-       01 REG-ENTRADA                 PIC X(200).
+       01 REG-ENTRADA                 PIC X(210).
       *
        FD ARCHIVO-REPORTE
            RECORDING MODE IS F
-           RECORD CONTAINS 133 CHARACTERS
+           RECORD CONTAINS 252 CHARACTERS
            BLOCK CONTAINS 0 RECORDS
            DATA RECORD IS REG-REPORTE.
-       01 REG-REPORTE                 PIC X(133).
+       01 REG-REPORTE                 PIC X(252).
       *
        WORKING-STORAGE SECTION.
       *
@@ -75,7 +75,7 @@
            05 HV-USU-FECHA-BAJA       PIC X(10).
            05 HV-USU-ESTADO           PIC X(1).
 
-       01 WS-CONT-EMAIL-DUPLICADO     PIC X(2) VALUE ZERO.
+       01 HV-CONT-EMAIL               PIC S9(4) COMP.
       *
            EXEC SQL END DECLARE SECTION END-EXEC.
       *
@@ -98,6 +98,8 @@
                88 WS-FIN-ARCHIVO-SI   VALUE 'S'.
            05 WS-RESULTADO            PIC X(1) VALUE 'N'.
                88 WS-RESULTADO-OK     VALUE 'S'.
+           05 WS-DB2-RESULTADO        PIC X(1) VALUE 'N'.
+               88 WS-DB2-OK           VALUE 'S'.
       *
       * FILE STATUS
       *
@@ -119,6 +121,8 @@
       * REGISTRO DE ENTRADA
       *
        01 WS-REGISTRO-ENTRADA.
+           05 WS-ENT-TIPO-TRANS       PIC X(1).
+           05 FILLER                  PIC X(1).
            05 WS-ENT-CODIGO           PIC X(10).
            05 FILLER                  PIC X(1).
            05 WS-ENT-NOMBRE           PIC X(30).
@@ -206,6 +210,11 @@
       *
        VALIDAR-REGISTRO.
            MOVE 'S' TO WS-RESULTADO
+           IF NOT ( WS-ENT-TIPO-TRANS = 'A'
+                    OR WS-ENT-TIPO-TRANS = 'M'
+                    OR WS-ENT-TIPO-TRANS = 'B')
+               MOVE 'N' TO WS-RESULTADO
+           END-IF
            IF WS-ENT-CODIGO = SPACES
                MOVE 'N' TO WS-RESULTADO
            END-IF
@@ -231,27 +240,70 @@
            END-IF
            IF WS-ENT-DIRECCION = SPACES
                MOVE 'N' TO WS-RESULTADO
-           END-IF
-           PERFORM VALIDAR-EMAIL-UNICO
-           IF WS-CONT-EMAIL-DUPLICADO > 0
-               MOVE 'N' TO WS-RESULTADO
-               DISPLAY 'EMAIL YA EXISTE: ' WS-ENT-EMAIL
            END-IF.
       *
        VALIDAR-EMAIL-UNICO.
-           MOVE WS-ENT-EMAIL TO HV-USU-EMAIL
            EXEC SQL
                SELECT COUNT(*)
-               INTO :WS-CONT-EMAIL-DUPLICADO
+               INTO :HV-CONT-EMAIL
                FROM KC03B1D.USUARIOS
                WHERE EMAIL = :HV-USU-EMAIL
            END-EXEC.
+           MOVE SQLCODE TO WS-SQLCODE
+           IF NOT SQL-OK
+               DISPLAY 'ERROR SQL VALIDANDO EMAIL: ' SQLCODE
+               DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
+               MOVE 'N' TO WS-RESULTADO
+           ELSE
+               IF HV-CONT-EMAIL > ZERO
+                   DISPLAY 'EMAIL YA EXISTE: ' WS-ENT-EMAIL
+                   MOVE 'N' TO WS-RESULTADO
+               END-IF
+           END-IF.
+
+       VALIDAR-EMAIL-MODIFICACION.
+           EXEC SQL
+               SELECT COUNT(*)
+               INTO :HV-CONT-EMAIL
+               FROM KC03B1D.USUARIOS
+               WHERE EMAIL = :HV-USU-EMAIL
+           END-EXEC.
+           MOVE SQLCODE TO WS-SQLCODE
+           IF NOT SQL-OK
+               DISPLAY 'ERROR SQL VALIDANDO EMAIL: ' SQLCODE
+               DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
+               MOVE 'N' TO WS-RESULTADO
+           ELSE
+               IF HV-CONT-EMAIL > 1
+                   DISPLAY 'EMAIL PERTENECE A OTRO USUARIO: '
+                           WS-ENT-EMAIL
+                   MOVE 'N' TO WS-RESULTADO
+               END-IF
+           END-IF.
 
        PROCESAR-REGISTRO.
            PERFORM MOVER-DATOS-HOST-VARIABLES
-           PERFORM INSERTAR-EN-DB2
-           PERFORM ESCRIBIR-DETALLE-REPORTE
-           ADD 1 TO WS-CONT-PROCESADOS.
+           MOVE 'N' TO WS-DB2-RESULTADO
+           EVALUATE WS-ENT-TIPO-TRANS
+               WHEN 'A'
+                   PERFORM VALIDAR-EMAIL-UNICO
+                   IF WS-RESULTADO-OK
+                       PERFORM INSERTAR-EN-DB2
+                   END-IF
+               WHEN 'M'
+                   PERFORM VALIDAR-EMAIL-MODIFICACION
+                   IF WS-RESULTADO-OK
+                       PERFORM MODIFICAR-EN-DB2
+                   END-IF
+               WHEN 'B'
+                   PERFORM BAJAR-EN-DB2
+           END-EVALUATE
+           IF WS-DB2-OK
+               PERFORM ESCRIBIR-DETALLE-REPORTE
+               ADD 1 TO WS-CONT-PROCESADOS
+           ELSE
+               ADD 1 TO WS-CONT-ERRORES
+           END-IF.
       *
        MOVER-DATOS-HOST-VARIABLES.
            MOVE WS-ENT-CODIGO         TO HV-USU-CODIGO
@@ -262,32 +314,89 @@
            MOVE WS-ENT-TELEFONO       TO HV-USU-TELEFONO
            MOVE WS-ENT-DIRECCION      TO HV-USU-DIRECCION
            MOVE WS-FECHA-PROCESO      TO HV-USU-FECHA-ALTA
-           MOVE 'A'                   TO HV-USU-ESTADO.
+           MOVE WS-FECHA-PROCESO      TO HV-USU-FECHA-BAJA
+           IF WS-ENT-TIPO-TRANS = 'B'
+               MOVE 'I'               TO HV-USU-ESTADO
+           ELSE
+               MOVE 'A'               TO HV-USU-ESTADO
+           END-IF.
       *
        INSERTAR-EN-DB2.
            EXEC SQL
                INSERT INTO KC03B1D.USUARIOS
                    (COD_USUARIO, NOMBRE, APELLIDO, TIPO_USUARIO,
-                       EMAIL, TELEFONO,
-                    DIRECCION, FECHA_ALTA, ESTADO)
+                    EMAIL, TELEFONO, DIRECCION, FECHA_ALTA, ESTADO)
                VALUES
                    (:HV-USU-CODIGO, :HV-USU-NOMBRE,
                     :HV-USU-APELLIDO, :HV-USU-TIPO-USUARIO,
                     :HV-USU-EMAIL, :HV-USU-TELEFONO,
-                    :HV-USU-DIRECCION, CURRENT DATE ,:HV-USU-ESTADO)
+                    :HV-USU-DIRECCION,
+                    CURRENT DATE, :HV-USU-ESTADO)
            END-EXEC
            MOVE SQLCODE TO WS-SQLCODE
            EVALUATE TRUE
                WHEN SQL-OK
+                    MOVE 'S' TO WS-DB2-RESULTADO
                     PERFORM COMMIT-TRANSACCION
                WHEN SQL-DUPLICATE
                    DISPLAY 'USUARIO YA EXISTE: ' HV-USU-CODIGO
-                   ADD 1 TO WS-CONT-ERRORES
                WHEN OTHER
                    DISPLAY 'ERROR SQL: ' SQLCODE
                    DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
                    PERFORM ROLLBACK-TRANSACCION
-                   ADD 1 TO WS-CONT-ERRORES
+           END-EVALUATE.
+      *
+       MODIFICAR-EN-DB2.
+           EXEC SQL
+               UPDATE KC03B1D.USUARIOS
+                  SET NOMBRE = :HV-USU-NOMBRE,
+                      APELLIDO = :HV-USU-APELLIDO,
+                      TIPO_USUARIO = :HV-USU-TIPO-USUARIO,
+                      EMAIL = :HV-USU-EMAIL,
+                      TELEFONO = :HV-USU-TELEFONO,
+                      DIRECCION = :HV-USU-DIRECCION,
+                      ESTADO = :HV-USU-ESTADO
+                WHERE COD_USUARIO = :HV-USU-CODIGO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                    IF SQLERRD(3) > ZERO
+                        MOVE 'S' TO WS-DB2-RESULTADO
+                        PERFORM COMMIT-TRANSACCION
+                    ELSE
+                        DISPLAY 'USUARIO NO ENCONTRADO: '
+                                HV-USU-CODIGO
+                        PERFORM ROLLBACK-TRANSACCION
+                    END-IF
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL: ' SQLCODE
+                   DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
+                   PERFORM ROLLBACK-TRANSACCION
+           END-EVALUATE.
+      *
+       BAJAR-EN-DB2.
+           EXEC SQL
+               UPDATE KC03B1D.USUARIOS
+                  SET ESTADO = :HV-USU-ESTADO,
+                      FECHA_BAJA = CURRENT DATE
+                WHERE COD_USUARIO = :HV-USU-CODIGO
+           END-EXEC
+           MOVE SQLCODE TO WS-SQLCODE
+           EVALUATE TRUE
+               WHEN SQL-OK
+                    IF SQLERRD(3) > ZERO
+                        MOVE 'S' TO WS-DB2-RESULTADO
+                        PERFORM COMMIT-TRANSACCION
+                    ELSE
+                        DISPLAY 'USUARIO NO ENCONTRADO: '
+                                HV-USU-CODIGO
+                        PERFORM ROLLBACK-TRANSACCION
+                    END-IF
+               WHEN OTHER
+                   DISPLAY 'ERROR SQL: ' SQLCODE
+                   DISPLAY 'ESTADO ERROR SQL: ' SQLSTATE
+                   PERFORM ROLLBACK-TRANSACCION
            END-EVALUATE.
       *
        COMMIT-TRANSACCION.
