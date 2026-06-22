@@ -1,174 +1,514 @@
-# ESTADO DEL TRABAJO PRÁCTICO INTEGRADOR FINAL
-## Sistema de Gestión de Biblioteca Universitaria - Grupo 4 (KC02814)
+# ESTADO DEL TRABAJO PRACTICO INTEGRADOR FINAL
+## Sistema de Gestion de Biblioteca Universitaria - Grupo 4 (KC02814)
 
-**Leyenda de estado:**
-- `[x]` Completado
-- `[-]` Parcial (estructura lista, lógica pendiente)
-- `[ ]` No implementado
+Revision estatica de la carpeta TP Grupo 4 realizada el 2026-06-22. No se ejecuto nada en mainframe.
 
----
-
-## 1. PROGRAMAS BATCH
-
-### 1.1 CARGINI - Carga Inicial de Libros `[-]`
-- [x] Estructura COBOL (4 divisiones, SOURCE-COMPUTER, SELECT, FD, WORKING-STORAGE)
-- [x] Parseo CSV real con `UNSTRING DELIMITED BY ','` + detección y skip de header
-- [x] Lectura secuencial `PERFORM UNTIL WS-FIN-ARCHIVO-SI`
-- [x] `EXEC SQL INCLUDE SQLCA` + host variables `COMP-3` para columnas `DECIMAL`
-- [x] `EXEC SQL INSERT INTO KC02814.LIBROS` (12 columnas) + control `SQLCODE`
-- [x] `EXEC SQL COMMIT` post-INSERT exitoso
-- [x] Reporte paginado con `WRITE FROM`, cabecera/detalle/totales, 133 chars, `RECORDING MODE F`
-- [x] Flujo de error: registros con `SQLCODE != 0` no se cuentan como procesados ni se escriben al reporte
-- [x] Archivo datos: 50 libros en `DATOS_LIBROS.csv` (CSV con header)
-- `[ ]` **TODO:** Validar código único con `SELECT` previo al INSERT (`CARGINI.CBL:238`)
-- `[ ]` **TODO:** Validar año entre 1900-2100 y stock > 0 (solo se valida `NUMERIC`) (`CARGINI.CBL:236-237`)
-
-### 1.2 USUMANT - Mantenimiento de Usuarios `[-]`
-- [x] Estructura COBOL completa con `SOURCE-COMPUTER`
-- [x] Parseo CSV real con `UNSTRING DELIMITED BY ','` + detección y skip de header
-- [x] `PERFORM UNTIL WS-FIN-ARCHIVO-SI` con lectura secuencial
-- [x] `EXEC SQL INCLUDE SQLCA` + host variables
-- [x] `PROCESAR-ALTA`: `SELECT` email único previo + `INSERT` + `COMMIT`
-- [x] `PROCESAR-BAJA`: `UPDATE` estado='B' + `COMMIT`
-- [x] `PROCESAR-MODIFICACION`: `UPDATE` datos + `COMMIT`
-- [x] Validación tipo usuario (E/D/A)
-- [x] Validación formato email (`INSPECT TALLYING` para `@`)
-- [x] Validación campos obligatorios (código, nombre, apellido)
-- [x] Reporte paginado con `WRITE FROM` para totales
-- [x] Archivo datos: 31 altas + 3 modificaciones + 2 bajas en `DATOS_USUARIOS.csv`
-- `[ ]` **TODO:** `PROCESAR-MODIFICACION`: validar que el nuevo email no pertenezca a otro usuario (`USUMANT.CBL:362-369`)
-- `[ ]` **TODO:** `ESCRIBIR-DETALLE`: escribir líneas de detalle al reporte, no solo incrementar contador (`USUMANT.CBL:421-425`)
-
-### 1.3 PRESTAM - Procesamiento de Préstamos `[-]`
-- [x] Estructura COBOL completa con `SOURCE-COMPUTER`
-- [x] Parseo CSV real con `UNSTRING DELIMITED BY ','` + detección y skip de header
-- [x] `PERFORM UNTIL` con `EVALUATE TRUE` para tipo transacción (P/D)
-- [x] `EXEC SQL INCLUDE SQLCA` + host variables `COMP-3`
-- [x] 8 subrutinas de validación definidas con `PERFORM` encadenado
-- [x] Constantes de negocio disponibles via `COPY CONSTANT`
-- [x] Reporte paginado
-- [x] Archivo datos: 118 transacciones en `DATOS_PRESTAMOS.csv`
-- `[ ]` **TODO:** `VALIDAR-USUARIO`: SELECT existencia/estado activo + sin préstamos vencidos
-- `[ ]` **TODO:** `VALIDAR-LIBRO`: SELECT existencia/estado activo/stock > 0
-- `[ ]` **TODO:** `VALIDAR-TOPE-USUARIO`: SELECT COUNT vs `CONST-MAX-LIBROS-*`
-- `[ ]` **TODO:** `CALCULAR-FECHAS-PRESTAMO`: sumar 15/20/30 días según tipo con `FUNCTION INTEGER-OF-DATE`
-- `[ ]` **TODO:** `BUSCAR-PRESTAMO-PENDIENTE`: SELECT préstamo activo
-- `[ ]` **TODO:** `CALCULAR-MULTA`: diferencia fechas × `CONST-MULTA-DIA`
-- `[ ]` **TODO:** `REGISTRAR-PRESTAMO-DB2`: `INSERT PRESTAMOS` + `UPDATE LIBROS` stock -1 + `COMMIT`
-- `[ ]` **TODO:** `REGISTRAR-DEVOLUCION-DB2`: `UPDATE PRESTAMOS` + `UPDATE LIBROS` stock +1 + `COMMIT`
-
-### 1.4 REPORTES - Generación de Reportes `[-]`
-- [x] Estructura COBOL completa con `SOURCE-COMPUTER`
-- [x] `EXEC SQL INCLUDE SQLCA` + `COPY USUARIO` + `COPY PRESTAMO`
-- [x] Host variables declaradas para los 4 reportes
-- [x] 4 subrutinas `PERFORM`: más prestados, morosos, mensuales, inventario
-- [x] Consultas SQL completas en comentarios (`SELECT` con `JOIN`, `GROUP BY`, `ORDER BY`)
-- [x] Reporte formateado con `WRITE FROM`, cabecera paginada
-- `[ ]` **TODO:** `EXEC SQL DECLARE/OPEN/FETCH/CLOSE` para cada cursor
-- `[ ]` **TODO:** Escribir líneas de detalle formateadas en cada loop
-- `[ ]` **TODO:** Leer parámetros de fecha (`WS-FECHA-DESDE`, `WS-FECHA-HASTA`)
-- `[ ]` **TODO:** Los 4 reportes incrementan `WS-CONT-REPORTES-GEN` sin generar salida real
+Leyenda:
+- [x] Completo a nivel codigo local
+- [-] Parcial: existe base funcional, pero requiere ajuste o verificacion
+- [ ] No implementado o no existe localmente
 
 ---
 
-## 2. PROGRAMAS CICS
+## Resumen general
 
-### 2.1 BIBMENU - Menú Principal `[x]`
-- [x] `EVALUATE EIBAID` con `DFHENTER`, `DFHCLEAR`, `DFHPF3`
-- [x] `EXEC CICS SEND MAP` / `RECEIVE MAP`
-- [x] BMS: 5 opciones (1-Consultas, 2-Usuarios, 3-Préstamos, 4-Reportes, X-Salir)
-- [x] `XCTL` a `BIBCONS` (opción 1) y `BIBPRES` (opción 3)
-- [x] Mensajes informativos para opciones batch (2 y 4)
-- [x] `TERMINAR-TRANSACCION` con `SEND TEXT` + `RETURN` (X o PF3)
+La consigna pide:
 
-### 2.2 BIBCONS - Consulta de Libros `[-]`
-- [x] `EVALUATE EIBAID` con `DFHENTER`, `DFHCLEAR`, `DFHPF3`, `DFHPF7`, `DFHPF8`
-- [x] BMS: 4 campos de búsqueda (`CODIGO`, `TITULO`, `AUTOR`, `CATEG`)
-- [x] BMS: 10 líneas de resultados (`MENSAJE1..MENSAJE10`)
-- [x] `EXEC SQL INCLUDE SQLCA` + host variables `COMP-3`
-- [x] Estructura para paginación (`DCL-PAGINA-ACTUAL`, `DCL-TOTAL-RESULTADOS`)
-- `[ ]` **TODO:** `RECEIVE MAP` para leer campos de búsqueda
-- `[ ]` **TODO:** Construir `WHERE` dinámico con campos no vacíos
-- `[ ]` **TODO:** `EXEC SQL DECLARE CURSOR` + `OPEN` + `FETCH` 10 rows + `CLOSE`
-- `[ ]` **TODO:** Poblar `MENSAJE1O..MENSAJE10O` con datos del `FETCH`
-- `[ ]` **TODO:** `SELECT COUNT(*)` para total de páginas + lógica real PF7/PF8
+- 4 programas batch COBOL: CARGINI, USUMANT, PRESTAM y REPORTES.
+- 3 programas CICS: BIBMENU, BIBCONS y BIBPRES.
+- Mapas BMS para las pantallas CICS.
+- Tablas DB2 USUARIOS, LIBROS y PRESTAMOS.
+- JCL de compilacion, ejecucion y SQL.
+- Datos de prueba y evidencia de ejecucion.
 
-### 2.3 BIBPRES - Préstamos y Devoluciones `[-]`
-- [x] `EVALUATE EIBAID` con `DFHENTER`, `DFHCLEAR`, `DFHPF3`
-- [x] BMS: `TRATIPO` (P/D), `USUCODIGO`, `CODCODIGO`, `MSG`
-- [x] `EXEC CICS RECEIVE MAP` con validación `DFHRESP(NORMAL)`
-- [x] `EVALUATE TRUE` para préstamo vs devolución
-- [x] `EXEC SQL INCLUDE SQLCA` + host variables `COMP-3`
-- `[ ]` **TODO:** `PROCESAR-PRESTAMO-CICS`: validar usuario/libro/stock/topes/vencidos → `INSERT` + `UPDATE` stock + `COMMIT`
-- `[ ]` **TODO:** `PROCESAR-DEVOLUCION-CICS`: buscar pendiente → calcular multa → `UPDATE` préstamo + `UPDATE` stock + `COMMIT`
+Estado observado en TP Grupo 4:
+
+- [x] Programas batch: existen CARGINI, USUMANT, PRESTAM y REPORTES con logica DB2 real.
+- [-] CICS: existe solo BIBCONS. Faltan BIBMENU y BIBPRES.
+- [-] BMS: existe solo el mapa BIBCONS y su copybook generado. Faltan mapas/copybooks de BIBMENU y BIBPRES.
+- [-] DB2: existe DDL para tablas, indices, secuencia y grants, pero hay inconsistencias con BIBCONS y algunos indices documentados no existen.
+- [-] JCL: existe base para batch, DB2 y CICS, pero varios miembros estan hardcodeados o no coinciden con la estructura local.
+- [x] Datos de prueba: existen CSV para libros, usuarios y prestamos.
+- [ ] Evidencia de testing: no se observaron capturas, spool, outputs finales ni bitacora de ejecucion.
 
 ---
 
-## 3. BASE DE DATOS DB2 `[x]`
+## 1. Programas batch
 
-- [x] `CREATE TABLESPACE G4USU, G4LIB, G4PRE IN UNLAM USING STOGROUP UNLAM`
-- [x] `CREATE TABLE KC02814.USUARIOS` (10 cols, PK, CK tipo/estado, UNIQUE INDEX email)
-- [x] `CREATE TABLE KC02814.LIBROS` (12 cols, PK, CK estado/stock)
-- [x] `CREATE TABLE KC02814.PRESTAMOS` (9 cols, PK, 2 FK, CK estado)
-- [x] 5 índices adicionales (`ID4_PRES_USU_EST`, `ID4_PRES_LIB_EST`, `ID4_PRES_FECHA`, `ID4_LIB_CATEGORIA`, `ID4_LIB_AUTOR`)
-- [x] `CREATE SEQUENCE SEQ_PRESTAMOS`
-- [x] `GRANT ALL` + `GRANT USAGE ON SEQUENCE` a integrantes
-- `[-]` Triggers de auditoría no implementados (opcionales)
+### 1.1 CARGINI - Carga inicial de libros [x]
+
+Archivo: KC02814.GRUPO4.COBOL.SOURCE/CARGINI.CBL
+
+Implementado:
+
+- Lectura secuencial de archivo ENTRADA.
+- Parseo CSV con header.
+- Validacion de campos obligatorios.
+- Validacion de anio numerico y rango 1900-2100.
+- Validacion de stock numerico y mayor a cero.
+- Insercion en tabla KC03B1D.LIBROS.
+- Control de SQLCODE.
+- COMMIT ante exito y ROLLBACK ante error.
+- Reporte paginado con cabecera, detalle y totales.
+
+Falta ajustar o verificar:
+
+- El comentario inicial todavia dice KC03XXX y describe entrada separada por espacios; el codigo real trabaja CSV. Conviene corregir el comentario para evitar confusion en la entrega.
+- Confirmar en mainframe que el dataset de entrada tenga LRECL compatible con el FD de 200 caracteres.
+- Confirmar que el CSV cargado no exceda longitudes de columnas DB2, especialmente titulo, autor, editorial y categoria.
+- Confirmar si se espera validar codigo unico con SELECT previo o si alcanza con capturar SQLCODE de duplicado.
+
+Estado: aceptable como completo, sujeto a prueba real.
+
+### 1.2 USUMANT - Mantenimiento de usuarios [x]
+
+Archivo: KC02814.GRUPO4.COBOL.SOURCE/USUMANT.CBL
+
+Implementado:
+
+- Lectura secuencial de archivo de novedades.
+- Parseo de transacciones de alta, baja y modificacion.
+- Validacion de operacion.
+- Validacion de tipo de usuario E, D o A.
+- Validacion de campos obligatorios.
+- Validacion simple de email.
+- Validacion de email unico en alta.
+- Validacion de email en modificacion.
+- INSERT para altas.
+- UPDATE para modificaciones.
+- UPDATE de estado y fecha de baja para bajas.
+- COMMIT y ROLLBACK.
+- Reporte con detalle y totales.
+
+Falta ajustar o verificar:
+
+- En modificacion, la validacion de email usa una cuenta mayor a 1. Conviene reemplazarla por una validacion explicita: buscar EMAIL igual al nuevo y COD_USUARIO distinto del usuario modificado.
+- Confirmar que las bajas no deberian validar prestamos pendientes antes de desactivar usuario. La consigna pide control de usuarios con prestamos vencidos; no aclara si impide baja, pero seria una regla esperable.
+- Confirmar formato real de fechas en DB2 y salida del reporte.
+- Corregir comentario inicial con placeholders KC03XXX.
+
+Estado: aceptable como completo, con mejora recomendada en validacion de email/modificacion.
+
+### 1.3 PRESTAM - Procesamiento de prestamos [x]
+
+Archivo: KC02814.GRUPO4.COBOL.SOURCE/PRESTAM.CBL
+
+Implementado:
+
+- Lectura secuencial de transacciones de prestamos y devoluciones.
+- Validacion de tipo de transaccion P o D.
+- Validacion de usuario existente y activo.
+- Validacion de libro existente y activo.
+- Validacion de stock disponible.
+- Validacion de tope de prestamos por tipo de usuario.
+- Validacion de prestamos vencidos del usuario.
+- Busqueda de prestamo pendiente para devolucion.
+- Alta de prestamo con NEXT VALUE FOR KC03B1D.SEQ_PRESTAMOS.
+- Calculo de fecha limite segun tipo de usuario mediante SQL date arithmetic.
+- Actualizacion de stock al prestar.
+- Actualizacion de prestamo al devolver.
+- Calculo de multa por dias de atraso.
+- Actualizacion de stock al devolver.
+- COMMIT y ROLLBACK.
+- Reporte de proceso.
+
+Falta ajustar o verificar:
+
+- Confirmar que DATE(host-variable) acepte exactamente el formato que viene en DATOS_PRESTAMOS.csv.
+- Confirmar que el compilador/precompilador acepte las expresiones SQL usadas para sumar dias y calcular multa.
+- Confirmar atomicidad: para prestamo y devolucion hay mas de una operacion DB2. Debe quedar claro que ante error en el segundo UPDATE se hace ROLLBACK de todo lo anterior.
+- Revisar si se debe marcar automaticamente prestamos como vencidos o solo bloquear por FECHA_LIMITE menor a fecha actual/transaccion.
+- Corregir comentario inicial con placeholders KC03XXX.
+
+Estado: completo a nivel codigo local, requiere prueba real en DB2.
+
+### 1.4 REPORTES - Generacion de reportes [x]
+
+Archivo: KC02814.GRUPO4.COBOL.SOURCE/REPORTES.CBL
+
+Implementado:
+
+- Lee archivo de entrada con fecha desde y fecha hasta.
+- Valida formato YYYY-MM-DD.
+- Valida que fecha desde no sea mayor que fecha hasta.
+- Genera 4 secciones de reporte:
+  - Libros mas prestados.
+  - Usuarios con prestamos vencidos.
+  - Estadisticas mensuales.
+  - Inventario por categoria.
+- Usa cursores DB2 DECLARE, OPEN, FETCH y CLOSE.
+- Escribe cabeceras, detalles y totales.
+
+Falta ajustar o verificar:
+
+- Agregar o documentar el archivo de entrada esperado para REPORTES, porque no se ve un CSV/parametro especifico de fechas en DATA.INPUT.
+- Verificar layout final del reporte real en spool/dataset de salida.
+- Confirmar que las consultas coinciden con los nombres exactos de columnas del DDL. En REPORTES se ven nombres correctos como COD_LIBRO, TITULO, AUTOR, FECHA_PRESTAMO y CATEGORIA.
+- Confirmar rendimiento/volumen: no parece critico para TP, pero los reportes dependen de indices utiles.
+
+Estado: completo a nivel codigo local, falta dato de entrada y prueba real.
 
 ---
 
-## 4. JCL `[x]`
+## 2. Programas CICS
 
-- [x] `COMPCOB.jcl`: `IGYWCLG` para COBOL puro (CICS)
-- [x] `COMPDB2.jcl`: `DSNHPC` + `IGYCRCTL` + `IEWL` para COBOL+DB2
-- [x] `RUNBATCH.jcl`: ejecución batch con `ENTRADA`/`NOVEDAD`/`TRANSAC`/`REPORTE`
-- [x] `BINDRUN.jcl`: `BIND PLAN` (`DSN SYSTEM DBDG`) + ejecución
-- [x] `RUNSQL.jcl`: `IKJEFT01` + `DSNTEP2` con `STEPLIB DSND10.*` y `PLAN(DSNTEP13)`
-- [x] `DROPALL.jcl`: eliminación orden FK→PK→SEQ
-- `[-]` DDs comentados en `BINDRUN.jcl` (descomentar según programa al ejecutar)
+### 2.1 BIBMENU - Menu principal [ ]
+
+No existe localmente en KC02814.GRUPO4.COBOL.SOURCE.
+
+Falta implementar:
+
+- Fuente COBOL BIBMENU.CBL.
+- Programa pseudoconversacional con EIBCALEN, EIBAID y COMMAREA.
+- Primera entrada: limpiar mapa, mostrar menu y retornar con TRANSID del menu.
+- ENTER: RECEIVE MAP, leer opcion y navegar.
+- PF3/PF12 o salida: RETURN final.
+- CLEAR: limpiar/redibujar pantalla.
+- Navegacion a BIBCONS para consulta de libros.
+- Navegacion a BIBPRES para prestamos/devoluciones.
+- Mensajes para opciones no validas.
+- Definir convencion real de transaccion: MENU u otra asignada por la catedra.
+
+Falta integrar:
+
+- Mapa BMS BIBMENU.
+- Copybook generado BIBMENU en COBOL.COPYLIB.
+- Compilacion CICS con COMPCICS adaptado.
+- Instalacion/definicion CICS: PROGRAM, TRANSACTION y MAPSET.
+
+Impacto:
+
+- BIBCONS intenta volver a BIBMENU con XCTL. Sin BIBMENU, esa navegacion falla.
+- La consigna exige BIBMENU como una de las 3 pantallas CICS.
+
+### 2.2 BIBCONS - Consulta de libros [-]
+
+Archivos:
+
+- KC02814.GRUPO4.COBOL.SOURCE/BIBCONS.CBL
+- KC02814.GRUPO4.COBOL.BMS.SORUCE/BIBCONS.CBL
+- KC02814.GRUPO4.COBOL.COPYLIB/BIBCONS.CBL
+
+Implementado:
+
+- Programa CICS pseudoconversacional basico.
+- COPY DFHAID.
+- Copybook BIBCONS del mapa.
+- COMMAREA para pagina actual.
+- Manejo de ENTER, CLEAR, PF3, PF7 y PF8.
+- RECEIVE MAP para leer criterios.
+- SEND MAP para mostrar pantalla.
+- RETURN TRANSID CONS con COMMAREA.
+- Cursor DB2 para listar pagina de 10 libros.
+- Filtros por codigo, titulo, autor y categoria.
+- Mensaje de pagina y total.
+
+Errores a corregir:
+
+- El SQL usa FROM KC02814.LIBROS, pero el DDL crea KC03B1D.LIBROS. Hay que cambiar el owner o crear sinonimos/alias reales.
+- El SQL usa columnas LIB_ESTADO, LIB_CODIGO, LIB_TITULO, LIB_AUTOR, LIB_CATEGORIA, LIB_ANIO_PUBLICACION, LIB_STOCK_DISPONIBLE y LIB_UBICACION. El DDL crea ESTADO, COD_LIBRO, TITULO, AUTOR, CATEGORIA, ANIO_PUBLICACION, STOCK_DISPONIBLE y UBICACION.
+- Al volver con PF3 ejecuta XCTL PROGRAM BIBMENU, pero BIBMENU no existe localmente.
+- El directorio BMS esta mal escrito como SORUCE. El JCL espera BMS.SOURCE.
+- El mapa se llama MAPSET BIBCONS y MAP CONS. Eso puede estar bien, pero hay que confirmar que la definicion CICS y el JCL instalen ambos nombres correctamente.
+- Revisar si las host variables DB2 deberian estar dentro de EXEC SQL BEGIN DECLARE SECTION y END DECLARE SECTION para el precompilador del entorno.
+- Revisar el uso de SEND MAP sin FROM en ENVIAR-MAPA-CON-DATOS. Dependiendo del traductor CICS, puede tomar el area simbolica por nombre, pero es mas claro y portable indicar FROM(CONSO).
+- Revisar que los campos de entrada no se pierdan al paginar. PREPARAR-SALIDA mueve LOW-VALUES a CONSO, lo que puede no preservar los criterios visualmente.
+- Revisar que el skip de cursor no controle SQLCODE al saltear filas. Si por alguna inconsistencia la pagina queda fuera de rango, podria seguir haciendo FETCH sin cortar.
+
+Falta ajustar en JCL/DB2:
+
+- ASMBMS.jcl debe apuntar al dataset/carpeta real del BMS.
+- COMPCICS.jcl debe compilar BIBCONS y linkear NAME segun el PROG real.
+- BINDPKG.jcl debe bindear el package en la coleccion real usada por CICS DB2.
+- Confirmar definicion CICS de transaccion CONS, programa BIBCONS y mapset BIBCONS.
+
+Estado: parcialmente implementado. Es la unica pantalla CICS presente, pero requiere correcciones antes de considerarla funcional.
+
+### 2.3 BIBPRES - Prestamos y devoluciones [ ]
+
+No existe localmente en KC02814.GRUPO4.COBOL.SOURCE.
+
+Falta implementar:
+
+- Fuente COBOL BIBPRES.CBL.
+- Mapa BMS BIBPRES.
+- Copybook generado BIBPRES.
+- Pantalla con operacion P/D, codigo usuario, codigo libro, datos de usuario, datos de libro, datos de prestamo y mensaje.
+- Flujo pseudoconversacional con COMMAREA.
+- ENTER para confirmar prestamo o devolucion.
+- PF3 para volver a BIBMENU.
+- CLEAR para limpiar pantalla.
+- PF12 o salida si se adopta esa tecla.
+
+Reglas DB2 que debe implementar BIBPRES para prestamo:
+
+- Validar usuario existente y activo.
+- Obtener tipo de usuario.
+- Validar que el usuario no tenga prestamos vencidos.
+- Contar prestamos pendientes del usuario.
+- Comparar contra limite por tipo: estudiante 3, docente 10, administrativo 5.
+- Validar libro existente y activo.
+- Validar stock disponible mayor a 0.
+- Calcular fecha limite segun tipo: estudiante 15 dias, docente 30 dias, administrativo 20 dias.
+- Insertar prestamo con secuencia.
+- Descontar stock disponible.
+- COMMIT si todo salio bien; ROLLBACK ante cualquier error.
+- Mostrar numero de prestamo, fecha y mensaje final.
+
+Reglas DB2 que debe implementar BIBPRES para devolucion:
+
+- Validar usuario existente.
+- Validar libro existente.
+- Buscar prestamo pendiente para usuario/libro.
+- Calcular multa si fecha de devolucion supera fecha limite.
+- Actualizar prestamo con fecha devolucion, estado D y multa.
+- Incrementar stock disponible.
+- COMMIT si todo salio bien; ROLLBACK ante cualquier error.
+- Mostrar multa y mensaje final.
+
+Puede reutilizar logica de PRESTAM.CBL como guia, adaptada a CICS.
+
+Estado: no implementado.
 
 ---
 
-## 5. COPYBOOKS `[x]`
+## 3. Mapas BMS y copybooks de pantalla
 
-| Copybook | Contenido |
-|----------|-----------|
-| `LIBRO` | 01 `LIBRO-RECORD`: código X(10), título X(60), autor X(40), editorial X(30), año 9(4), categoría X(20), stock total/disponible 9(3), ubicación X(10), fecha alta X(10), usuario alta X(8), estado X(1) + 88 (A/I/B) |
-| `USUARIO` | 01 `USUARIO-RECORD`: código X(10), nombre X(30), apellido X(30), tipo X(1) + 88 (E/D/A), email X(50), teléfono X(20), dirección X(60), fechas X(10), estado X(1) + 88 (A/I/B) |
-| `PRESTAMO` | 01 `PRESTAMO-RECORD`: número 9(8), códigos X(10), fechas X(10), estado X(1) + 88 (P/D/V), multa 9(5)V99, observaciones X(100) |
-| `CONSTANT` | Reglas: E=3/15, D=10/30, A=5/20, multa $50/día. Parámetros reportes (60 líneas/pág, 133 ancho). |
-| `MENSAJES` | 8 errores + 4 informativos |
-| `LINREP` | 3 cabeceras, separador, títulos columnas, línea detalle libros, totales (133 chars, `RECORDING MODE F`) |
+### BIBCONS [-]
+
+Existe:
+
+- Mapa BMS en KC02814.GRUPO4.COBOL.BMS.SORUCE/BIBCONS.CBL.
+- Copybook generado en KC02814.GRUPO4.COBOL.COPYLIB/BIBCONS.CBL.
+
+Falta corregir/verificar:
+
+- Renombrar o alinear el directorio SORUCE con BMS.SOURCE.
+- Confirmar si el miembro BMS deberia llamarse BIBCONS o CONS segun convencion del mainframe.
+- Confirmar que ASMBMS.jcl genere el copybook y el load del mapset en los datasets correctos.
+- Confirmar que el copybook local no esta editado a mano y corresponde exactamente al mapa compilado.
+
+### BIBMENU [ ]
+
+Falta:
+
+- Crear mapa BMS BIBMENU.
+- Incluir campo de entrada OPCION.
+- Incluir mensajes y ayudas de PF.
+- Compilar mapa para generar copybook.
+
+### BIBPRES [ ]
+
+Falta:
+
+- Crear mapa BMS BIBPRES.
+- Campos minimos: tipo operacion, codigo usuario, codigo libro, nombre/tipo usuario, titulo/stock libro, numero prestamo, fechas, multa/mensaje.
+- Compilar mapa para generar copybook.
 
 ---
 
-## 6. MAPAS BMS `[x]`
+## 4. Base de datos DB2 [-]
 
-- [x] `BIBMENU`: 5 opciones (1-4, X), campo `OPCION`, área `MENSAJE1`, PF3/ENTER
-- [x] `BIBCONS`: 4 campos búsqueda (`CODIGO`, `TITULO`, `AUTOR`, `CATEG`), cabecera, 10 líneas, PF3/PF7/PF8
-- [x] `BIBPRES`: `TRATIPO` (P/D), `USUCODIGO`, `CODCODIGO`, `MSG`, PF3/ENTER
+Archivo principal: KC02814.GRUPO4.JCL.SOURCE/RUNSQL.jcl
+
+Implementado:
+
+- Tablespaces G4USU, G4LIB y G4PRE.
+- Tabla KC03B1D.USUARIOS.
+- Tabla KC03B1D.LIBROS.
+- Tabla KC03B1D.PRESTAMOS.
+- Primary keys.
+- Foreign keys de PRESTAMOS a LIBROS y USUARIOS.
+- Check constraints para tipo usuario y estados.
+- Secuencia KC03B1D.SEQ_PRESTAMOS.
+- Indices ID4_USU_TIPO e ID4_LIB_CAT.
+- Grants a KC03G23, KC03G1C y KC03B1E.
+
+Falta ajustar o verificar:
+
+- BIBCONS debe alinearse con este DDL. Hoy no coincide en owner ni nombres de columnas.
+- Si se quieren mejorar consultas de prestamos, faltan indices utiles por COD_USUARIO + ESTADO, COD_LIBRO + ESTADO y FECHA_PRESTAMO/FECHA_LIMITE.
+- El estado anterior mencionaba indices que el DDL no crea. Si se quieren declarar como completados, hay que agregarlos al DDL.
+- Triggers de auditoria no estan implementados. Son opcionales segun consigna.
+- DROPALL.jcl debe mantenerse sincronizado con todos los indices que se agreguen.
+
+Estado: base DB2 suficiente para batch; requiere alineacion con CICS.
 
 ---
 
-## 7. DATOS DE PRUEBA `[x]`
+## 5. JCL [-]
 
-| Archivo | Registros | Formato |
-|---------|-----------|---------|
-| `DATOS_LIBROS.csv` | 50 libros, 16 categorías | CSV con header, parseado por `UNSTRING DELIMITED BY ','` |
-| `DATOS_USUARIOS.csv` | 31 altas + 3 modif + 2 bajas | CSV con header, parseado por `UNSTRING DELIMITED BY ','` |
-| `DATOS_PRESTAMOS.csv` | 118 transacciones (P/D), junio 2026 | CSV con header, parseado por `UNSTRING DELIMITED BY ','` |
+### 5.1 RUNSQL.jcl [-]
+
+Implementado:
+
+- Crea tablespaces, tablas, indices, secuencia y grants.
+
+Falta ajustar:
+
+- Comentarios siguen diciendo reemplazar KC03XXX/Z en algunas partes aunque el codigo ya usa grupo 4.
+- Si se agregan indices para prestamos/reportes, incorporarlos aca.
+- Si se cambia owner o se crean aliases/synonyms para CICS, documentarlo aca.
+
+### 5.2 DROPALL.jcl [-]
+
+Implementado:
+
+- Dropea indices secundarios, tablas y secuencia.
+
+Falta ajustar:
+
+- Sincronizar con todos los indices reales del DDL.
+- Si se agregan nuevos indices, aliases o triggers, tambien deben dropearse.
+- Comentarios conservan placeholders KC03XXX.
+
+### 5.3 COMPDB2.jcl [-]
+
+Implementado:
+
+- Compilacion COBOL + DB2 para un programa.
+
+Falta ajustar:
+
+- Esta hardcodeado a REPORTES. Para compilar CARGINI, USUMANT o PRESTAM hay que editar SYSIN, DBRMLIB y SYSLMOD.
+- Conviene crear un JCL por programa o parametrizar de forma clara.
+- Confirmar que el plan/bind posterior use el DBRM correcto.
+
+### 5.4 BINDRUN.jcl [-]
+
+Implementado:
+
+- Bind y ejecucion batch para CARGINI.
+
+Falta ajustar:
+
+- Esta hardcodeado a CARGINI.
+- Para USUMANT, PRESTAM y REPORTES hay que cambiar MEMBER, RUN PROGRAM y DD de entrada.
+- REPORTES requiere archivo de parametros de fecha; no queda documentado en este JCL.
+- LRECL del reporte en BINDRUN aparece 134, mientras los FD/reportes suelen usar 133. Confirmar en mainframe.
+
+### 5.5 BIDRUN.jcl [-]
+
+Observacion:
+
+- Parece un JCL alternativo/especifico de REPORTES.
+
+Falta ajustar:
+
+- Revisa datasets como KC03B1D.GRUPO4.REPORTES.REPORTES.OUTPUT, que parecen duplicar REPORTES.
+- Confirmar si se usa realmente o eliminarlo/documentarlo para no confundir.
+
+### 5.6 ASMBMS.jcl [-]
+
+Implementado:
+
+- Ensamblado BMS por DFHMAPS para BIBCONS.
+
+Falta ajustar:
+
+- El JCL espera HLQ.BMS.SOURCE, pero el mapa local esta bajo KC02814.GRUPO4.COBOL.BMS.SORUCE.
+- Falta soporte real para BIBMENU y BIBPRES cuando existan sus mapas.
+- Confirmar CICSHLQ en el entorno Marista.
+
+### 5.7 COMPCICS.jcl [-]
+
+Implementado:
+
+- Compilacion CICS + SQL de BIBCONS.
+- Link con DFHELII.
+
+Falta ajustar:
+
+- SET PROG cambia el fuente, pero el link-edit usa NAME BIBCONS(R) fijo. Debe usar el nombre del programa que se compile o tener un JCL por programa.
+- Falta compilar BIBMENU y BIBPRES cuando existan.
+- Confirmar si el entorno soporta PARM CICS y SQL integrados en IGYCRCTL. Si no, hay que usar flujo clasico: DB2 precompile, traductor CICS, COBOL, link-edit.
+- Confirmar librerias CICSHLQ, DB2HLQ y COBHLQ reales.
+
+### 5.8 BINDPKG.jcl [-]
+
+Implementado:
+
+- Bind package para BIBCONS.
+
+Falta ajustar:
+
+- SET COLLID=CURSOG04 no se usa realmente porque el SYSTSIN hardcodea PACKAGE(KC03B1E).
+- Confirmar coleccion real usada por la region CICS DB2.
+- Agregar packages para BIBPRES si usa DB2.
+- BIBMENU probablemente no necesita DB2 si solo navega.
 
 ---
 
-## 8. PENDIENTES (TODOs en código)
+## 6. Copybooks [x]
 
-| # | Archivo | Descripción | Prioridad |
-|---|---------|-------------|-----------|
-| 1 | `PRESTAM.CBL` | Implementar 8 subrutinas de validación y DB2 | **ALTA** |
-| 2 | `REPORTES.CBL` | Implementar 4 cursores DB2 + parámetros de fecha | **ALTA** |
-| 3 | `BIBCONS.CBL` | Implementar búsqueda DB2 con `WHERE` dinámico y paginación | **ALTA** |
-| 4 | `BIBPRES.CBL` | Implementar validación DB2 en tiempo real | **ALTA** |
-| 5 | `CARGINI.CBL` | Validar código único (SELECT previo), año 1900-2100, stock > 0 | **MEDIA** |
-| 6 | `USUMANT.CBL` | Validar email único en modificación + escribir detalle al reporte | **MEDIA** |
-| 7 | `JCL` | Descomentar DDs en `BINDRUN.jcl` según programa al ejecutar | **BAJA** |
-| 8 | `DDL_TABLAS.sql` | Agregar triggers de auditoría (opcional según consigna) | **BAJA** |
+Existen:
+
+- CONSTANT.CBL.
+- LIBROS.cbl.
+- LINREP.CBL.
+- MENSAJES.CBL.
+- PRESTAMO.CBL.
+- USUARIO.CBL.
+- BIBCONS.CBL generado por BMS.
+
+Falta ajustar o verificar:
+
+- Faltan copybooks generados BIBMENU y BIBPRES.
+- Confirmar que CONSTANT.CBL contiene limites de administrativos: maximo 5 y 20 dias. PRESTAM depende de esas reglas.
+- Confirmar consistencia de nombres: la consigna menciona LIBRO; el repo usa LIBROS.cbl.
+
+---
+
+## 7. Datos de prueba [-]
+
+Existen:
+
+- DATOS_LIBROS.csv.
+- DATOS_USUARIOS.csv.
+- DATOS_PRESTAMOS.csv.
+
+Falta:
+
+- Archivo de entrada para REPORTES con fecha desde/hasta.
+- Documentar el orden de ejecucion recomendado: RUNSQL, CARGINI, USUMANT, PRESTAM, REPORTES.
+- Evidencia de resultados esperados por cada archivo.
+
+---
+
+## 8. Testing y evidencia [ ]
+
+No se observaron evidencias locales de ejecucion.
+
+Falta para entregar:
+
+- Captura o spool de RUNSQL exitoso.
+- Captura o spool de compilacion de cada programa batch.
+- Captura o spool de ejecucion de CARGINI.
+- Captura o spool de ejecucion de USUMANT.
+- Captura o spool de ejecucion de PRESTAM.
+- Captura o spool de ejecucion de REPORTES.
+- Captura de CICS BIBMENU.
+- Captura de CICS BIBCONS con busqueda exitosa y busqueda sin resultados.
+- Captura de CICS BIBPRES para prestamo exitoso, devolucion exitosa y error de negocio.
+- Casos de error documentados: duplicado, usuario inexistente, libro sin stock, usuario con vencidos, devolucion sin prestamo pendiente.
+
+---
+
+## 9. Pendientes priorizados
+
+| Prioridad | Componente | Que falta hacer | Motivo |
+|---|---|---|---|
+| Alta | BIBCONS | Cambiar owner y columnas SQL para que coincidan con RUNSQL.jcl | Hoy puede fallar bind/ejecucion DB2 |
+| Alta | BIBMENU | Implementar COBOL CICS, BMS y copybook | Requerido por consigna y por navegacion desde BIBCONS |
+| Alta | BIBPRES | Implementar COBOL CICS, BMS y copybook | Requerido por consigna |
+| Alta | BMS | Corregir estructura SORUCE/BMS.SOURCE y alinear ASMBMS.jcl | El JCL no apunta al mapa local actual |
+| Alta | COMPCICS | Eliminar NAME BIBCONS(R) hardcodeado o crear JCL por programa | Si se compila otro CICS, generaria load incorrecto |
+| Alta | BINDPKG | Confirmar coleccion package real y quitar hardcode contradictorio | CICS DB2 depende de esa configuracion |
+| Media | REPORTES | Agregar archivo/documentacion de parametros fecha desde/hasta | Sin entrada clara no se puede ejecutar facil |
+| Media | JCL batch | Crear JCL de compilacion/ejecucion por programa o parametrizar bien | Evita errores manuales al compilar/ejecutar |
+| Media | DB2 | Agregar indices de prestamos si se quieren declarar como hechos | El estado anterior los mencionaba, pero no existen |
+| Media | USUMANT | Mejorar validacion de email en modificacion con COD_USUARIO distinto | Evita falsos positivos/negativos |
+| Media | Documentacion | Agregar orden de ejecucion y recursos CICS CEDA/CEMT | Necesario para demo y reproduccion |
+| Media | Testing | Agregar evidencias de ejecucion y capturas | Entregable de consigna |
+| Baja | Comentarios | Limpiar placeholders KC03XXX/GRUPOZ en comentarios | Reduce confusion |
+| Baja | Auditoria | Agregar triggers si el grupo quiere sumar opcional | Opcional segun consigna |
