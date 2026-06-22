@@ -1,0 +1,84 @@
+//COMPCICS JOB (UNLAM),'COMP CICS DB2',CLASS=A,MSGCLASS=H,
+//         NOTIFY=&SYSUID
+//*==============================================================*
+//* JCL: COMPCICS - COMPILA UN PROGRAMA COBOL CICS + DB2         *
+//* METODO: TRADUCTOR CICS INTEGRADO + COPROCESADOR DB2          *
+//*         (OPCIONES  CICS  Y  SQL  DEL COMPILADOR COBOL)       *
+//*         => UN SOLO PASO DE COMPILACION                       *
+//*                                                              *
+//* SALIDAS:                                                     *
+//*   - DBRM ->  KC02814.GRUPO4.DBRM(<PROG>)   (PARA EL BIND)    *
+//*   - LOAD ->  KC02814.GRUPO4.LOAD.LIBRARY(<PROG>)             *
+//*                                                              *
+//* USO: CAMBIAR  SET PROG=  POR BIBCONS / BIBMENU / BIBPRES     *
+//* >>> VERIFICAR HLQ DE CICS (SET CICSHLQ) EN ISPF 3.4 :        *
+//*     FILTRAR  *.SDFHLOAD                                      *
+//* >>> EL MAPA BMS DEBE ESTAR ENSAMBLADO ANTES (JOB ASMBMS)     *
+//*==============================================================*
+//         SET CICSHLQ=DFH610.CICS
+//         SET DB2HLQ=DSND10
+//         SET COBHLQ=IGY640
+//         SET HLQ=KC02814.GRUPO4
+//         SET PROG=BIBCONS
+//*
+//* ---------------------------------------------------------------
+//* PASO 1: COMPILACION COBOL (CICS + SQL INTEGRADOS)
+//* ---------------------------------------------------------------
+//COB     EXEC PGM=IGYCRCTL,REGION=0M,
+//        PARM=('CICS','SQL','OBJECT','RENT','LIB','APOST')
+//STEPLIB  DD DSN=&COBHLQ..SIGYCOMP,DISP=SHR
+//         DD DSN=&CICSHLQ..SDFHLOAD,DISP=SHR
+//         DD DSN=&DB2HLQ..SDSNLOAD,DISP=SHR
+//         DD DSN=&DB2HLQ..DBDG.SDSNEXIT,DISP=SHR
+//SYSIN    DD DSN=&HLQ..COBOL.SOURCE(&PROG),DISP=SHR
+//SYSLIB   DD DSN=&HLQ..COBOL.COPYLIB,DISP=SHR
+//         DD DSN=&CICSHLQ..SDFHCOB,DISP=SHR
+//         DD DSN=&CICSHLQ..SDFHMAC,DISP=SHR
+//         DD DSN=&DB2HLQ..SDSNSAMP,DISP=SHR
+//DBRMLIB  DD DSN=&HLQ..DBRM(&PROG),DISP=SHR
+//SYSLIN   DD DSN=&&OBJSET,DISP=(NEW,PASS),
+//            UNIT=SYSDA,SPACE=(CYL,(1,1)),
+//            DCB=(RECFM=FB,LRECL=80,BLKSIZE=3200)
+//SYSPRINT DD SYSOUT=*
+//SYSTERM  DD SYSOUT=*
+//SYSUT1   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT2   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT3   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT4   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT5   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT6   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT7   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT8   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT9   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT10  DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT11  DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT12  DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT13  DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT14  DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSUT15  DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSMDECK DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//*
+//* ---------------------------------------------------------------
+//* PASO 2: LINK-EDIT CON EL STUB CICS (DFHELII) + LE
+//* NOTA: PARA CICS NO SE LINKEA DSNELI/DSNCLI; LA CONEXION
+//*       CICS-DB2 RESUELVE DSNHLI EN EJECUCION.
+//* ---------------------------------------------------------------
+//LKED    EXEC PGM=IEWL,COND=(4,LT,COB),
+//        PARM='LIST,XREF,RENT,MAP'
+//SYSLMOD  DD DSN=&HLQ..LOAD.LIBRARY(&PROG),DISP=SHR
+//OBJSET   DD DSN=&&OBJSET,DISP=(OLD,DELETE)
+//SYSLIB   DD DSN=&CICSHLQ..SDFHLOAD,DISP=SHR
+//         DD DSN=CEE.SCEELKED,DISP=SHR
+//SYSPRINT DD SYSOUT=*
+//SYSUT1   DD UNIT=SYSDA,SPACE=(CYL,(1,1))
+//SYSLIN   DD *
+  INCLUDE OBJSET
+  INCLUDE SYSLIB(DFHELII)
+  NAME BIBCONS(R)
+/*
+//*
+//* SI EL COMPILADOR NO TIENE EL TRADUCTOR CICS / COPROCESADOR DB2
+//* INTEGRADO, HAY QUE USAR EL ESQUEMA CLASICO DE 4 PASOS:
+//*   DSNHPC (PRECOMPILE DB2) -> DFHECP1$ (TRADUCTOR CICS)
+//*   -> IGYCRCTL (COBOL) -> IEWL (LINK). PEDIRLO SI HACE FALTA.
+//*
