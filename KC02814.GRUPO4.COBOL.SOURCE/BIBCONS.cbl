@@ -158,7 +158,7 @@
            MOVE DCL-PAGINA-ACTUAL TO WS-CA-PAGINA
 
            EXEC CICS RETURN
-                TRANSID('BIBC')
+                TRANSID('CONS')
                 COMMAREA(WS-COMMAREA)
                 LENGTH(LENGTH OF WS-COMMAREA)
            END-EXEC.
@@ -167,12 +167,15 @@
       *   PRIMERA ENTRADA / CLEAR: LISTAR TODO DESDE LA PAGINA 1
       *--------------------------------------------------------------
        MOSTRAR-PRIMERA-VEZ.
+      *    PANTALLA INICIAL: FORMULARIO VACIO, SIN TOCAR DB2.
+      *    LA CONSULTA SQL RECIEN SE EJECUTA AL BUSCAR (ENTER/PF7/PF8).
+           MOVE LOW-VALUES TO CONSO
            MOVE SPACES TO WS-BUS-CODIGO
            MOVE SPACES TO WS-BUS-TITULO
            MOVE SPACES TO WS-BUS-AUTOR
            MOVE SPACES TO WS-BUS-CATEG
            MOVE 1 TO DCL-PAGINA-ACTUAL
-           PERFORM OBTENER-DATOS-DB2
+           MOVE 'INGRESE CRITERIO(S) Y PRESIONE ENTER' TO MSGSTATO
            PERFORM ENVIAR-MAPA-INICIAL.
 
       *--------------------------------------------------------------
