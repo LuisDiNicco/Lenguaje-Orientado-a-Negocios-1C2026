@@ -1,0 +1,50 @@
+* =====================================
+* MAPSET MENU - MENU PRINCIPAL
+* Dataset: KC02814.GRUPO4.BMS.SOURCE(MENUMAP) - mapa MENU
+* =====================================
+MENUMAP  DFHMSD TYPE=&SYSPARM,MODE=INOUT,LANG=COBOL,CTRL=FREEKB,       X
+               STORAGE=AUTO,TIOAPFX=YES
+*
+MENU     DFHMDI SIZE=(24,80),LINE=1,COLUMN=1
+*
+* --- CABECERA ---
+           DFHMDF POS=(1,2),LENGTH=39,                                 X
+                 ATTRB=(NORM,PROT),                                    X
+                 INITIAL='SISTEMA DE BIBLIOTECA - U.N. LA MATANZA'
+           DFHMDF POS=(1,60),LENGTH=7,                                 X
+                 ATTRB=(NORM,PROT),                                    X
+                 INITIAL='GRUPO: '
+GRPNUM     DFHMDF POS=(1,68),LENGTH=2,ATTRB=(NORM,PROT)
+*
+* --- SEPARADOR ---
+           DFHMDF POS=(3,1),LENGTH=79,                                 X
+                 ATTRB=(NORM,PROT),                                    X
+                 INITIAL='--------- ... ---------'
+*
+* --- OPCIONES ---
+           DFHMDF POS=(5,10),LENGTH=25,                                X
+                 ATTRB=(BRT,PROT),                                     X
+                 INITIAL='MENU PRINCIPAL'
+*
+           DFHMDF POS=(8,15),LENGTH=30,                                X
+                 ATTRB=(NORM,PROT),                                    X
+                 INITIAL='1 - CONSULTA DE LIBROS'
+           DFHMDF POS=(9,15),LENGTH=30,                                X
+                 ATTRB=(NORM,PROT),                                    X
+                 INITIAL='2 - PRESTAMOS Y DEVOLUCIONES'
+           DFHMDF POS=(10,15),LENGTH=30,                               X
+                 ATTRB=(NORM,PROT),                                    X
+                 INITIAL='3 - SALIR'
+*
+* --- CAMPO DE ENTRADA ---
+           DFHMDF POS=(22,1),LENGTH=15,                                X
+                 ATTRB=(NORM,PROT),                                    X
+                 INITIAL='INGRESE OPCION:'
+OPCION     DFHMDF POS=(22,17),LENGTH=1,ATTRB=(NORM,UNPROT,IC)
+           DFHMDF POS=(22,19),LENGTH=1,ATTRB=(PROT)
+*
+* --- MENSAJE ---
+MENSAJE    DFHMDF POS=(24,1),LENGTH=79,ATTRB=(NORM,PROT)
+*
+           DFHMSD TYPE=FINAL
+           END
