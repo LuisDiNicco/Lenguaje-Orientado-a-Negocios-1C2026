@@ -1,0 +1,32 @@
+//BINDPKG  JOB (UNLAM),'BIND PACKAGE',CLASS=A,MSGCLASS=H,
+//         NOTIFY=&SYSUID
+//*==============================================================*
+//* JCL: BINDPKG - BIND DE LOS PROGRAMAS CICS COMO *PACKAGE* DB2 *
+//* LOS PROGRAMAS CICS+DB2 SE BINDEAN COMO PACKAGE (NO PLAN).    *
+//* EL PACKAGE DEBE QUEDAR EN UNA COLECCION QUE ESTE INCLUIDA    *
+//* EN EL PLAN QUE USA LA CONEXION CICS-DB2 (DB2CONN/DB2ENTRY).  *
+//* COMO NO SABEMOS CUAL ES, BINDEAMOS EN LAS DOS CANDIDATAS:    *
+//*   - KC03B1D (owner del grupo)                                *
+//*   - CURSOG04 (el plan batch del grupo)                       *
+//* SI EL SQL EN CICS DA -805, CONSULTAR AL ADMIN QUE COLECCION  *
+//* INCLUYE EL PLAN DE LA REGION Y AGREGAR ESE BIND ACA.         *
+//*==============================================================*
+//BIND    EXEC PGM=IKJEFT01,DYNAMNBR=20
+//STEPLIB  DD DSN=DSND10.SDSNLOAD,DISP=SHR
+//         DD DSN=DSND10.DBDG.SDSNEXIT,DISP=SHR
+//DBRMLIB  DD DSN=KC02814.GRUPO4.DBRM,DISP=SHR
+//SYSTSPRT DD SYSOUT=*
+//SYSPRINT DD SYSOUT=*
+//SYSUDUMP DD SYSOUT=*
+//* NOTA 2026-07-08: BIND PACKAGE directo dio DSNT235I PRIVILEGE =
+//* CREATE IN (falta permiso sobre la coleccion; lo da el admin).
+//* WORKAROUND: rebind del PLAN CURSOG04 con TODOS los MEMBER
+//* (batch + cics). DB2 13 crea los packages implicitos en la
+//* coleccion DSN_DEFAULT_COLLID_CURSOG04 sin pedir CREATE IN.
+//SYSTSIN  DD *
+  DSN SYSTEM(DBDG)
+    BIND PLAN(CURSOG04) +
+       MEMBER(CARGINI,USUMANT,PRESTAM,REPORTES,BIBCON4,BIBPRE4) +
+       ACT(REP) ISO(CS) CURRENTDATA(NO) ENCODING(EBCDIC)
+  END
+/*

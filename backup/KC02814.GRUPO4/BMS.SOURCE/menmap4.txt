@@ -1,0 +1,65 @@
+* =====================================
+* MAPSET MENMAP4 - MENU PRINCIPAL (mapa MENU)
+* Dataset: KC02814.GRUPO4.BMS.SOURCE(MENMAP4)
+* OJO: las lineas de continuacion DEBEN arrancar en la columna 16
+* (el MENUMAP original las tenia en la 18 y por eso los textos
+* fijos nunca se mostraban en pantalla)
+* =====================================
+MENMAP4 DFHMSD TYPE=&SYSPARM,MODE=INOUT,LANG=COBOL,CTRL=FREEKB,        X
+               STORAGE=AUTO,TIOAPFX=YES
+*
+MENU    DFHMDI SIZE=(24,80),LINE=1,COLUMN=1
+*
+* --- CABECERA ---
+         DFHMDF POS=(01,02),LENGTH=40,                                 X
+               ATTRB=(NORM,PROT),                                      X
+               INITIAL='SISTEMA DE BIBLIOTECA - U.N. LA MATANZA'
+         DFHMDF POS=(01,60),LENGTH=7,                                  X
+               ATTRB=(NORM,PROT),                                      X
+               INITIAL='GRUPO: '
+GRPNUM   DFHMDF POS=(01,68),LENGTH=2,ATTRB=(NORM,PROT)
+*
+         DFHMDF POS=(02,01),LENGTH=79,                                 X
+               ATTRB=(NORM,PROT),                                      X
+               INITIAL='==================================='
+*
+* --- BIENVENIDA ---
+         DFHMDF POS=(04,22),LENGTH=36,                                 X
+               ATTRB=(BRT,PROT),                                       X
+               INITIAL='*** BIENVENIDOS A LA BIBLIOTECA ***'
+*
+         DFHMDF POS=(06,28),LENGTH=14,                                 X
+               ATTRB=(NORM,PROT),                                      X
+               INITIAL='MENU PRINCIPAL'
+         DFHMDF POS=(07,28),LENGTH=14,                                 X
+               ATTRB=(NORM,PROT),                                      X
+               INITIAL='--------------'
+*
+* --- OPCIONES ---
+         DFHMDF POS=(10,25),LENGTH=30,                                 X
+               ATTRB=(BRT,PROT),                                       X
+               INITIAL='1 - CONSULTAR LIBROS'
+         DFHMDF POS=(12,25),LENGTH=30,                                 X
+               ATTRB=(BRT,PROT),                                       X
+               INITIAL='2 - PRESTAMOS Y DEVOLUCIONES'
+         DFHMDF POS=(14,25),LENGTH=30,                                 X
+               ATTRB=(BRT,PROT),                                       X
+               INITIAL='3 - SALIR'
+*
+* --- CAMPO DE ENTRADA ---
+         DFHMDF POS=(17,25),LENGTH=15,                                 X
+               ATTRB=(NORM,PROT),                                      X
+               INITIAL='INGRESE OPCION:'
+OPCION   DFHMDF POS=(17,41),LENGTH=1,ATTRB=(NORM,UNPROT,IC)
+         DFHMDF POS=(17,43),LENGTH=1,ATTRB=(PROT)
+*
+* --- AYUDA DE TECLAS ---
+         DFHMDF POS=(21,20),LENGTH=40,                                 X
+               ATTRB=(NORM,PROT),                                      X
+               INITIAL='ENTER=CONFIRMAR   PF3 O PF12=SALIR'
+*
+* --- MENSAJE ---
+MENSAJE  DFHMDF POS=(24,01),LENGTH=79,ATTRB=(BRT,PROT)
+*
+         DFHMSD TYPE=FINAL
+         END

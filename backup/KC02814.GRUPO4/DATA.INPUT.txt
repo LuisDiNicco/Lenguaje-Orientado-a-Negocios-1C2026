@@ -1,0 +1,51 @@
+LIB0000001 Introduccion a los Sistemas Operativos                       Silberschatz Abraham                     Wiley                          2020 SISTEMAS             005 A-01-01
+LIB0000002 Arquitectura de Computadoras                                 Patterson David                          Morgan Kaufmann                2019 ARQUITECTURA         004 A-02-01
+LIB0000003 El Lenguaje de Programacion C                                Kernighan Brian                          Prentice Hall                  2017 PROGRAMACION         006 B-01-01
+LIB0000004 Fundamentos de Base de Datos                                 Silberschatz Abraham                     McGraw-Hill                    2019 BASE DE DATOS        003 B-02-01
+LIB0000005 Redes de Computadoras                                        Tanenbaum Andrew                         Pearson                        2021 REDES                004 C-01-01
+LIB0000006 Ingenieria del Software                                      Sommerville Ian                          Pearson                        2018 INGENIERIA           005 C-02-01
+LIB0000007 Algoritmos y Estructuras de Datos                            Cormen Thomas                            MIT Press                      2020 PROGRAMACION         002 B-01-02
+LIB0000008 Inteligencia Artificial Moderna                              Russell Stuart                           Pearson                        2020 INTELIGENCIA ART     003 D-01-01
+LIB0000009 Calculo para Ingenieros                                      Stewart James                            Cengage                        2016 MATEMATICA           007 D-02-01
+LIB0000010 Algebra Lineal y sus Aplicaciones                            Lay David                                Pearson                        2018 MATEMATICA           005 D-02-02
+LIB0000011 Programacion Orientada a Objetos Java                        Deitel Paul                              Pearson                        2019 PROGRAMACION         004 B-01-03
+LIB0000012 Sistemas Distribuidos Principios                             Tanenbaum Andrew                         Pearson                        2017 SISTEMAS             002 A-01-02
+LIB0000013 Seguridad en Sistemas Informaticos                           Stallings William                        Pearson                        2022 SEGURIDAD            003 E-01-01
+LIB0000014 Compiladores Principios Herramientas                         Aho Alfred                               Pearson                        2015 PROGRAMACION         002 B-01-04
+LIB0000015 Probabilidad y Estadistica Ingenieros                        Walpole Ronald                           Pearson                        2017 MATEMATICA           006 D-02-03
+LIB0000016 Analisis Matematico I                                        Piskunov Nikolai                         Mir                            2016 MATEMATICA           004 D-02-04
+LIB0000017 Analisis Matematico II                                       Apostol Tom                              Reverte                        2018 MATEMATICA           003 D-02-05
+LIB0000018 Fisica Universitaria Volumen 1                               Sears Francis                            Pearson                        2019 FISICA               005 D-03-01
+LIB0000019 Fisica Universitaria Volumen 2                               Young Hugh                               Pearson                        2019 FISICA               004 D-03-02
+LIB0000020 Quimica General                                              Chang Raymond                            McGraw-Hill                    2016 QUIMICA              003 D-04-01
+LIB0000021 Estadistica Aplicada                                         Montgomery Douglas                       Wiley                          2020 ESTADISTICA          004 D-02-06
+LIB0000022 Investigacion Operativa                                      Hillier Frederick                        McGraw-Hill                    2018 MATEMATICA           002 D-05-01
+LIB0000023 Bases de Datos Relacionales                                  Date Christopher                         Addison Wesley                 2017 BASE DE DATOS        003 B-02-02
+LIB0000024 SQL Guia Practica                                            Ben Forta                                Sams                           2021 BASE DE DATOS        006 B-02-03
+LIB0000025 Administracion de Bases de Datos                             Connolly Thomas                          Pearson                        2018 BASE DE DATOS        002 B-02-04
+LIB0000026 Programacion en Python                                       Lutz Mark                                OReilly                        2020 PROGRAMACION         005 B-01-05
+LIB0000027 Desarrollo Web con JavaScript                                Flanagan David                           OReilly                        2021 PROGRAMACION         004 B-01-06
+LIB0000028 Patrones de Diseno                                           Gamma Erich                              Addison Wesley                 2015 INGENIERIA           003 C-02-02
+LIB0000029 Clean Code                                                   Martin Robert                            Prentice Hall                  2019 INGENIERIA           004 C-02-03
+LIB0000030 UML y Patrones                                               Larman Craig                             Pearson                        2017 INGENIERIA           002 C-02-04
+LIB0000031 Sistemas de Informacion                                      Laudon Kenneth                           Pearson                        2020 SISTEMAS             005 A-01-03
+LIB0000032 Gobierno de Tecnologia                                       Weill Peter                              Harvard Press                  2016 SISTEMAS             002 A-01-04
+LIB0000033 Auditoria de Sistemas                                        Piattini Mario                           Ra-Ma                          2018 SEGURIDAD            003 E-01-02
+LIB0000034 Criptografia y Seguridad                                     Menezes Alfred                           CRC Press                      2019 SEGURIDAD            002 E-01-03
+LIB0000035 Redes Cisco Basico                                           Odom Wendell                             Cisco Press                    2020 REDES                004 C-01-02
+LIB0000036 Protocolos TCP IP                                            Stevens Richard                          Addison Wesley                 2016 REDES                003 C-01-03
+LIB0000037 Sistemas Operativos Modernos                                 Tanenbaum Andrew                         Pearson                        2019 SISTEMAS             005 A-01-05
+LIB0000038 Linux Administracion                                         Nemeth Evi                               Addison Wesley                 2021 SISTEMAS             004 A-01-06
+LIB0000039 Mainframe COBOL                                              Brown Mike                               IBM Press                      2018 MAINFRAME            003 F-01-01
+LIB0000040 Introduccion a CICS                                          Horswill Steve                           IBM Press                      2017 MAINFRAME            002 F-01-02
+LIB0000041 DB2 para z OS                                                Yevich Susan                             IBM Press                      2019 MAINFRAME            003 F-01-03
+LIB0000042 JCL Fundamentos                                              Woolbright Gary                          IBM Press                      2016 MAINFRAME            004 F-01-04
+LIB0000043 Gestion de Proyectos                                         Kerzner Harold                           Wiley                          2020 GESTION              005 G-01-01
+LIB0000044 Scrum y Metodos Agiles                                       Sutherland Jeff                          Crown                          2018 GESTION              004 G-01-02
+LIB0000045 Economia para Ingenieros                                     Blank Leland                             McGraw-Hill                    2017 ECONOMIA             003 G-02-01
+LIB0000046 Contabilidad Basica                                          Fowler Newton                            La Ley                         2016 ECONOMIA             002 G-02-02
+LIB0000047 Etica Profesional                                            Cortina Adela                            Tecnos                         2019 HUMANIDADES          004 H-01-01
+LIB0000048 Comunicacion Tecnica                                         Markel Mike                              Bedford                        2021 HUMANIDADES          003 H-01-02
+LIB0000049 Ingles Tecnico                                               Glendinning Eric                         Oxford                         2018 IDIOMAS              006 H-02-01
+LIB0000050 Metodologia de la Investigacion                              Hernandez Sampieri                       McGraw-Hill                    2020 INVESTIGACION        005 H-03-01
+

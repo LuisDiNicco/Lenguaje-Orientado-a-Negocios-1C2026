@@ -1,0 +1,109 @@
+       01  CONSI.
+           02  FILLER PIC X(12).
+           02  CODIGOL    COMP  PIC  S9(4).
+           02  CODIGOF    PICTURE X.
+           02  FILLER REDEFINES CODIGOF.
+             03 CODIGOA    PICTURE X.
+           02  CODIGOI  PIC X(10).
+           02  TITULOL    COMP  PIC  S9(4).
+           02  TITULOF    PICTURE X.
+           02  FILLER REDEFINES TITULOF.
+             03 TITULOA    PICTURE X.
+           02  TITULOI  PIC X(30).
+           02  AUTORL    COMP  PIC  S9(4).
+           02  AUTORF    PICTURE X.
+           02  FILLER REDEFINES AUTORF.
+             03 AUTORA    PICTURE X.
+           02  AUTORI  PIC X(20).
+           02  CATEGL    COMP  PIC  S9(4).
+           02  CATEGF    PICTURE X.
+           02  FILLER REDEFINES CATEGF.
+             03 CATEGA    PICTURE X.
+           02  CATEGI  PIC X(20).
+           02  LIN01L    COMP  PIC  S9(4).
+           02  LIN01F    PICTURE X.
+           02  FILLER REDEFINES LIN01F.
+             03 LIN01A    PICTURE X.
+           02  LIN01I  PIC X(78).
+           02  LIN02L    COMP  PIC  S9(4).
+           02  LIN02F    PICTURE X.
+           02  FILLER REDEFINES LIN02F.
+             03 LIN02A    PICTURE X.
+           02  LIN02I  PIC X(78).
+           02  LIN03L    COMP  PIC  S9(4).
+           02  LIN03F    PICTURE X.
+           02  FILLER REDEFINES LIN03F.
+             03 LIN03A    PICTURE X.
+           02  LIN03I  PIC X(78).
+           02  LIN04L    COMP  PIC  S9(4).
+           02  LIN04F    PICTURE X.
+           02  FILLER REDEFINES LIN04F.
+             03 LIN04A    PICTURE X.
+           02  LIN04I  PIC X(78).
+           02  LIN05L    COMP  PIC  S9(4).
+           02  LIN05F    PICTURE X.
+           02  FILLER REDEFINES LIN05F.
+             03 LIN05A    PICTURE X.
+           02  LIN05I  PIC X(78).
+           02  LIN06L    COMP  PIC  S9(4).
+           02  LIN06F    PICTURE X.
+           02  FILLER REDEFINES LIN06F.
+             03 LIN06A    PICTURE X.
+           02  LIN06I  PIC X(78).
+           02  LIN07L    COMP  PIC  S9(4).
+           02  LIN07F    PICTURE X.
+           02  FILLER REDEFINES LIN07F.
+             03 LIN07A    PICTURE X.
+           02  LIN07I  PIC X(78).
+           02  LIN08L    COMP  PIC  S9(4).
+           02  LIN08F    PICTURE X.
+           02  FILLER REDEFINES LIN08F.
+             03 LIN08A    PICTURE X.
+           02  LIN08I  PIC X(78).
+           02  LIN09L    COMP  PIC  S9(4).
+           02  LIN09F    PICTURE X.
+           02  FILLER REDEFINES LIN09F.
+             03 LIN09A    PICTURE X.
+           02  LIN09I  PIC X(78).
+           02  LIN10L    COMP  PIC  S9(4).
+           02  LIN10F    PICTURE X.
+           02  FILLER REDEFINES LIN10F.
+             03 LIN10A    PICTURE X.
+           02  LIN10I  PIC X(78).
+           02  MSGSTATL    COMP  PIC  S9(4).
+           02  MSGSTATF    PICTURE X.
+           02  FILLER REDEFINES MSGSTATF.
+             03 MSGSTATA    PICTURE X.
+           02  MSGSTATI  PIC X(60).
+       01  CONSO REDEFINES CONSI.
+           02  FILLER PIC X(12).
+           02  FILLER PICTURE X(3).
+           02  CODIGOO  PIC X(10).
+           02  FILLER PICTURE X(3).
+           02  TITULOO  PIC X(30).
+           02  FILLER PICTURE X(3).
+           02  AUTORO  PIC X(20).
+           02  FILLER PICTURE X(3).
+           02  CATEGO  PIC X(20).
+           02  FILLER PICTURE X(3).
+           02  LIN01O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN02O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN03O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN04O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN05O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN06O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN07O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN08O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN09O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  LIN10O  PIC X(78).
+           02  FILLER PICTURE X(3).
+           02  MSGSTATO  PIC X(60).
