@@ -19,53 +19,64 @@
     --card:#ffffff;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
   body{
     background:var(--paper);color:var(--ink);
     font:16px/1.65 "Segoe UI",system-ui,-apple-system,sans-serif;
   }
   code,pre,.mono{font-family:"Cascadia Code",Consolas,"Courier New",monospace}
-  .wrap{max-width:960px;margin:0 auto;padding:0 24px 96px}
+  .wrap{max-width:960px;margin:0 auto;padding:0 24px 80px}
 
   /* ---------- cabecera estilo 3270 ---------- */
   header{
     background:var(--term-bg);color:var(--term-green);
-    padding:40px 24px 32px;border-bottom:4px solid var(--green);
+    padding:36px 24px 0;
   }
   .head-inner{max-width:960px;margin:0 auto}
   .head-status{
     display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
     color:var(--term-cyan);font-size:13px;letter-spacing:.12em;
-    text-transform:uppercase;margin-bottom:20px;
+    text-transform:uppercase;margin-bottom:18px;
   }
   header h1{
     font-family:"Cascadia Code",Consolas,monospace;
-    font-size:clamp(24px,4.5vw,40px);font-weight:600;line-height:1.15;
+    font-size:clamp(22px,4vw,36px);font-weight:600;line-height:1.15;
     text-wrap:balance;
   }
   header h1 .dim{color:var(--term-dim)}
-  .head-sub{color:#9fd8b2;margin-top:14px;max-width:64ch}
-  .head-bar{
-    margin-top:26px;display:flex;gap:10px;flex-wrap:wrap;
-    font-size:13px;
-  }
+  .head-sub{color:#9fd8b2;margin-top:12px;max-width:64ch}
+  .head-bar{margin-top:20px;display:flex;gap:10px;flex-wrap:wrap;font-size:13px}
   .chip{
     border:1px solid var(--term-dim);color:var(--term-cyan);
     padding:3px 12px;border-radius:2px;letter-spacing:.06em;
   }
 
-  /* ---------- secciones ---------- */
-  section{margin-top:56px}
+  /* ---------- pestañas ---------- */
+  nav.tabs{
+    margin-top:28px;display:flex;flex-wrap:wrap;gap:4px;
+  }
+  nav.tabs button{
+    appearance:none;border:1px solid var(--term-dim);border-bottom:none;
+    background:transparent;color:var(--term-cyan);cursor:pointer;
+    font-family:"Cascadia Code",Consolas,monospace;font-size:13px;
+    letter-spacing:.05em;padding:10px 16px 9px;border-radius:6px 6px 0 0;
+  }
+  nav.tabs button:hover{color:var(--term-green)}
+  nav.tabs button:focus-visible{outline:2px solid var(--term-cyan);outline-offset:-2px}
+  nav.tabs button[aria-selected="true"]{
+    background:var(--paper);color:var(--ink);font-weight:700;
+    border-color:var(--green);
+  }
+  .panel{display:none;padding-top:40px}
+  .panel.active{display:block}
+
   .eyebrow{
     color:var(--green);font-size:12px;font-weight:700;
     letter-spacing:.18em;text-transform:uppercase;margin-bottom:6px;
   }
-  h2{font-size:26px;line-height:1.25;margin-bottom:16px;text-wrap:balance}
-  h3{font-size:17px;margin:22px 0 8px}
+  h2{font-size:25px;line-height:1.25;margin-bottom:16px;text-wrap:balance}
+  h3{font-size:17px;margin:24px 0 8px}
   p{max-width:72ch;margin-bottom:12px}
   p.lead{font-size:18px;color:var(--muted)}
-  strong{color:var(--ink)}
   ul,ol{max-width:72ch;padding-left:22px;margin-bottom:12px}
   li{margin-bottom:6px}
   a{color:var(--green)}
@@ -75,7 +86,6 @@
     padding:1px 6px;border-radius:3px;font-size:.88em;white-space:nowrap;
   }
 
-  /* ---------- tablas ---------- */
   .tblwrap{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--card)}
   table{border-collapse:collapse;width:100%;font-size:14.5px}
   th{
@@ -87,23 +97,19 @@
   tr:last-child td{border-bottom:none}
   td.mono{font-size:13.5px;white-space:nowrap}
 
-  /* ---------- bloques terminal ---------- */
   pre.term{
     background:var(--term-bg);color:var(--term-green);
     border-radius:6px;padding:18px 20px;font-size:13.5px;line-height:1.6;
-    overflow-x:auto;border:1px solid #1c2b1e;
+    overflow-x:auto;border:1px solid #1c2b1e;margin-bottom:12px;
   }
   pre.term .c{color:var(--term-cyan)}
   pre.term .d{color:#6f8a74}
-  .term-cap{
-    font-size:12.5px;color:var(--muted);margin:6px 2px 0;
-  }
+  .term-cap{font-size:12.5px;color:var(--muted);margin:6px 2px 14px}
 
-  /* ---------- diagrama de cadena ---------- */
   .chain{
     display:flex;flex-wrap:wrap;align-items:stretch;gap:0;
     background:var(--term-bg);border-radius:6px;padding:22px;
-    border:1px solid #1c2b1e;overflow-x:auto;
+    border:1px solid #1c2b1e;overflow-x:auto;margin-bottom:10px;
   }
   .chain .node{
     border:1px solid var(--term-dim);color:var(--term-green);
@@ -116,12 +122,8 @@
     font-family:Consolas,monospace;font-size:16px;flex:0 0 auto;
   }
 
-  /* ---------- cards de bugs ---------- */
   .bugs{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
-  .bug{
-    background:var(--card);border:1px solid var(--line);border-radius:6px;
-    padding:16px 18px;
-  }
+  .bug{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px 18px}
   .bug .sig{
     font-family:Consolas,monospace;font-size:12.5px;color:var(--amber);
     font-weight:700;letter-spacing:.04em;
@@ -130,7 +132,6 @@
   .bug p{font-size:14px;color:var(--muted);margin:0}
   .bug p code{font-size:.92em}
 
-  /* ---------- checklist ---------- */
   .check{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 22px}
   .check ol{margin:0;padding-left:20px}
   .check li{margin-bottom:8px}
@@ -142,7 +143,7 @@
   }
 
   footer{
-    margin-top:72px;padding-top:18px;border-top:1px solid var(--line);
+    margin-top:56px;padding-top:16px;border-top:1px solid var(--line);
     color:var(--muted);font-size:13px;
   }
   @media (max-width:640px){
@@ -169,14 +170,23 @@
       <span class="chip">JCL + ZOWE</span>
       <span class="chip">BMS 3270</span>
     </div>
+    <nav class="tabs" role="tablist" aria-label="Secciones del resumen">
+      <button role="tab" aria-selected="true"  aria-controls="p-proyecto"  id="t-proyecto">EL PROYECTO</button>
+      <button role="tab" aria-selected="false" aria-controls="p-arqui"     id="t-arqui">ARQUITECTURA</button>
+      <button role="tab" aria-selected="false" aria-controls="p-pantallas" id="t-pantallas">PANTALLAS</button>
+      <button role="tab" aria-selected="false" aria-controls="p-deploy"    id="t-deploy">DEPLOY</button>
+      <button role="tab" aria-selected="false" aria-controls="p-config"    id="t-config">CONFIG CICS</button>
+      <button role="tab" aria-selected="false" aria-controls="p-bugs"      id="t-bugs">BUGS &amp; LECCIONES</button>
+      <button role="tab" aria-selected="false" aria-controls="p-checklist" id="t-checklist">CHECKLIST</button>
+    </nav>
   </div>
 </header>
 
 <div class="wrap">
 
 <!-- ================================================== -->
-<section id="que-es">
-  <div class="eyebrow">01 · Qué es</div>
+<section class="panel active" id="p-proyecto" role="tabpanel" aria-labelledby="t-proyecto">
+  <div class="eyebrow">El proyecto</div>
   <h2>Un sistema de biblioteca de punta a punta en mainframe</h2>
   <p class="lead">El TP implementa la gestión de una biblioteca universitaria:
   alta de datos por lote, consultas y préstamos en línea, todo corriendo en el
@@ -191,16 +201,30 @@
         pseudo-conversacionales — consulta de libros con filtros y paginado, y
         préstamos/devoluciones con validaciones de negocio en tiempo real.</li>
   </ul>
+
+  <h3>El modelo de datos (owner KC03B1D, base UNLAM)</h3>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>Tabla</th><th>Contenido</th><th>Claves / detalles</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">LIBROS</td><td>Catálogo (50 títulos cargados)</td><td>COD_LIBRO · stock total y disponible · estado A/I/B</td></tr>
+        <tr><td class="mono">USUARIOS</td><td>Socios de la biblioteca</td><td>COD_USUARIO · tipo E/D/A (estudiante, docente, administrativo)</td></tr>
+        <tr><td class="mono">PRESTAMOS</td><td>Movimientos</td><td>NUM_PRESTAMO por secuencia <span class="mono">SEQ_PRESTAMOS</span> · FKs a libro y usuario · multa DECIMAL(7,2)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="term-cap">Reglas de negocio: estudiantes hasta 3 libros por 15 días, docentes 10×30,
+  administrativos 5×20 · sin préstamos si hay vencidos · multa de $50 por día de atraso.</p>
 </section>
 
 <!-- ================================================== -->
-<section id="arquitectura">
-  <div class="eyebrow">02 · Arquitectura online</div>
+<section class="panel" id="p-arqui" role="tabpanel" aria-labelledby="t-arqui">
+  <div class="eyebrow">Arquitectura online</div>
   <h2>La cadena completa de una transacción</h2>
   <p>Cuando alguien tipea <code class="k">MEN4</code> en la terminal 3270, esto es lo que se encadena.
-  Cada eslabón fue un problema que hubo que resolver; si alguno falta, la transacción no corre:</p>
+  Si un eslabón falta, la transacción no corre:</p>
 
-  <div class="chain" role="img" aria-label="Cadena: terminal, transacción, programa, mapset, library, DB2ENTRY, plan, tablas">
+  <div class="chain" role="img" aria-label="Cadena: terminal, transacción, programa, mapset, library">
     <div class="node">3270<small>terminal PCOMM</small></div>
     <div class="arr">──▶</div>
     <div class="node">TRANS MEN4<small>CEDA · grupo GRUPO4</small></div>
@@ -212,7 +236,7 @@
     <div class="node">LIBRARY GRUPO4<small>KC02814.GRUPO4.LOAD.LIBRARY</small></div>
   </div>
   <p class="term-cap">…y para las opciones con datos, sigue hacia DB2:</p>
-  <div class="chain" role="img" aria-label="Cadena DB2: transacción, DB2ENTRY, plan, packages, tablas">
+  <div class="chain" role="img" aria-label="Cadena DB2: transacción, DB2ENTRY, plan, tablas">
     <div class="node">CON4 / PRE4<small>transacciones</small></div>
     <div class="arr">──▶</div>
     <div class="node">G4CON / G4PRE<small>DB2ENTRY · authid fijo</small></div>
@@ -221,16 +245,11 @@
     <div class="arr">──▶</div>
     <div class="node">KC03B1D.*<small>LIBROS · USUARIOS · PRESTAMOS</small></div>
   </div>
-</section>
 
-<!-- ================================================== -->
-<section id="nomenclatura">
-  <div class="eyebrow">03 · Nomenclatura</div>
-  <h2>Nombres únicos con sufijo 4</h2>
+  <h3>Nomenclatura: nombres únicos con sufijo 4</h3>
   <p>La región CICS es <strong>compartida entre todos los grupos</strong> y los nombres de
-  programa y mapset son globales. Los nombres genéricos (<code class="k">BIBMENU</code>,
-  <code class="k">MENUMAP</code>) chocaban con módulos de otros grupos — la regla del TP es:
-  <strong>todo recurso del grupo lleva el sufijo 4</strong>.</p>
+  programa y mapset son globales — los nombres genéricos chocaban con módulos de
+  otros grupos. Regla: <strong>todo recurso del grupo lleva el sufijo 4</strong>.</p>
   <div class="tblwrap">
     <table>
       <thead>
@@ -243,14 +262,11 @@
       </tbody>
     </table>
   </div>
-  <p class="term-cap">Los mapas BMS se ensamblan con <code class="k">COMPBMS</code> (genera el módulo físico
-  en la LOAD.LIBRARY y el copybook simbólico en COPYLIB). El bind DB2 se hace con
-  <code class="k">BINDPKG</code>.</p>
 </section>
 
 <!-- ================================================== -->
-<section id="pantallas">
-  <div class="eyebrow">04 · Las pantallas</div>
+<section class="panel" id="p-pantallas" role="tabpanel" aria-labelledby="t-pantallas">
+  <div class="eyebrow">Las pantallas</div>
   <h2>Flujo de la aplicación</h2>
 
   <h3>MEN4 — Menú principal</h3>
@@ -273,7 +289,8 @@
         vacío lista todo.</li>
     <li>Búsqueda por contenido (<code class="k">LIKE %valor%</code>) e
         <strong>insensible a mayúsculas</strong> (<code class="k">UPPER()</code> de ambos lados).</li>
-    <li>Paginado de a 10 con PF7/PF8; la página viaja en la COMMAREA.</li>
+    <li>Paginado de a 10 con PF7/PF8; la página viaja en la COMMAREA
+        (pseudo-conversacional puro).</li>
     <li>PF3 vuelve al menú. Errores DB2 se muestran con su SQLCODE.</li>
   </ul>
 
@@ -282,27 +299,26 @@
     <li><strong>Modo consulta:</strong> con solo tipear códigos (sin operación) muestra
         nombre del usuario, título y stock del libro — “DATOS OK - INGRESE P O D PARA CONFIRMAR”.</li>
     <li><strong>Préstamo (P):</strong> valida usuario activo, libro activo con stock,
-        máximo de préstamos por tipo de usuario (E=3/15 días, D=10/30, A=5/20) y que no
-        tenga vencidos → <code class="k">INSERT</code> con la secuencia
-        <code class="k">SEQ_PRESTAMOS</code> + stock−1. Muestra número, fechas y multa.</li>
+        máximo de préstamos por tipo de usuario y que no tenga vencidos →
+        <code class="k">INSERT</code> con la secuencia + stock−1. Muestra número, fechas y multa.</li>
     <li><strong>Devolución (D):</strong> busca el préstamo pendiente, marca la devolución
         con fecha del día, calcula la <strong>multa de $50 por día de atraso</strong> y repone stock.</li>
     <li>Ante cualquier error DB2 hace <code class="k">SYNCPOINT ROLLBACK</code> y muestra el SQLCODE
-        (sin esto la transacción abendaba ASP3 y no se veía nada).</li>
+        en pantalla.</li>
   </ul>
 </section>
 
 <!-- ================================================== -->
-<section id="deploy">
-  <div class="eyebrow">05 · Pipeline de deploy</div>
+<section class="panel" id="p-deploy" role="tabpanel" aria-labelledby="t-deploy">
+  <div class="eyebrow">Pipeline de deploy</div>
   <h2>Del fuente local a la región</h2>
-  <p>Todo el ciclo se maneja desde la PC con <strong>Zowe CLI</strong> (perfil zosmf ya configurado)
-  más los comandos CEDA/CEMT en la terminal:</p>
+  <p>Todo el ciclo se maneja desde la PC con <strong>Zowe CLI</strong> (perfil zosmf configurado)
+  más los comandos CEDA/CEMT en la terminal 3270:</p>
   <pre class="term"><span class="d"># 1. subir el fuente</span>
 zowe files upload file-to-data-set "BIBCON4.cbl" "KC02814.GRUPO4.COBOL.SOURCE(BIBCON4)"
 
 <span class="d"># 2. compilar (editar SET PROG= / SET MAPA= antes)</span>
-zowe jobs submit data-set "KC02814.GRUPO4.JCL.SOURCE(COMPBMS)"   <span class="d"># mapas</span>
+zowe jobs submit data-set "KC02814.GRUPO4.JCL.SOURCE(COMPBMS)"   <span class="d"># mapas BMS</span>
 zowe jobs submit data-set "KC02814.GRUPO4.JCL.SOURCE(COMPCICS)"  <span class="d"># CICS sin DB2</span>
 zowe jobs submit data-set "KC02814.GRUPO4.JCL.SOURCE(COMPCDB2)"  <span class="d"># CICS con DB2</span>
 
@@ -314,16 +330,28 @@ CEMT SET PROGRAM(BIBCON4) NEWCOPY</pre>
   <div class="note"><strong>Regla de oro:</strong> cada recompilación con <code class="k">COMPCDB2</code>
   cambia el token de consistencia del DBRM → sin re-correr <code class="k">BINDPKG</code>, la
   transacción da <code class="k">SQLCODE −805</code>.</div>
-  <p><code class="k">COMPCDB2</code> es el proc oficial <code class="k">DFHYITVL</code> con tres agregados:
-  opción <code class="k">SQL</code> del compilador (coprocesador DB2), <code class="k">DBRMLIB</code>,
-  y el stub <code class="k">DSNCLI</code> en el link (que vive en <code class="k">SDFHLOAD</code> de CICS,
-  no en las libs de DB2).</p>
+
+  <h3>Los JCL del grupo</h3>
+  <div class="tblwrap">
+    <table>
+      <thead><tr><th>JCL</th><th>Qué hace</th><th>Detalle técnico</th></tr></thead>
+      <tbody>
+        <tr><td class="mono">COMPBMS</td><td>Ensambla un mapa BMS</td><td>Proc <span class="mono">DFHMAPS</span> → módulo físico en LOAD + copybook simbólico en COPYLIB</td></tr>
+        <tr><td class="mono">COMPCICS</td><td>Compila CICS sin DB2</td><td>Proc oficial <span class="mono">DFHYITVL</span> (traductor + COBOL + stub DFHEILID)</td></tr>
+        <tr><td class="mono">COMPCDB2</td><td>Compila CICS con DB2</td><td><span class="mono">DFHYITVL</span> + opción <span class="mono">SQL</span> (coprocesador) + DBRMLIB + link con <span class="mono">DSNCLI</span> (está en SDFHLOAD de CICS)</td></tr>
+        <tr><td class="mono">BINDPKG</td><td>Bind del plan CURSOG04</td><td><span class="mono">BIND PLAN ... MEMBER(batch+cics)</span>; DB2 13 genera los packages implícitos</td></tr>
+        <tr><td class="mono">GRANTPLN</td><td>Permisos del plan</td><td>EXECUTE + BIND del plan a los integrantes (lo corre el owner)</td></tr>
+      </tbody>
+    </table>
+  </div>
 </section>
 
 <!-- ================================================== -->
-<section id="config">
-  <div class="eyebrow">06 · Configuración del grupo en la región</div>
+<section class="panel" id="p-config" role="tabpanel" aria-labelledby="t-config">
+  <div class="eyebrow">Configuración del grupo en la región</div>
   <h2>Recursos CEDA del grupo GRUPO4</h2>
+  <p>Todo lo del grupo vive en el grupo CEDA <code class="k">GRUPO4</code> del CSD, definido e
+  instalado por nosotros (los alumnos tienen autoridad CEDA en esta región):</p>
   <div class="tblwrap">
     <table>
       <thead><tr><th>Recurso</th><th>Nombre</th><th>Config clave</th></tr></thead>
@@ -336,18 +364,22 @@ CEMT SET PROGRAM(BIBCON4) NEWCOPY</pre>
       </tbody>
     </table>
   </div>
-  <p class="term-cap">La región corre sin seguridad (<span class="mono">SEC=NO</span>): no hay CESN, por eso
-  el authid de los DB2ENTRY es fijo. Las tablas y el plan son del owner del grupo
-  (<span class="mono">KC03B1D</span>), con GRANTs de tablas, secuencia, EXECUTE y BIND del plan
-  a los integrantes (<span class="mono">GRANTPLN</span>).</p>
+  <h3>Por qué así</h3>
+  <ul>
+    <li>La región corre <strong>sin seguridad</strong> (<code class="k">SEC=NO</code>, no hay CESN) →
+        <code class="k">AUTHTYPE(USERID)</code> no sirve; el authid de los DB2ENTRY es fijo.</li>
+    <li><code class="k">THREADLIMIT</code> debe ser &gt; 0: con 0, la transacción desborda al pool
+        y usa el plan/authid del DB2CONN (ajenos al grupo).</li>
+    <li>Las tablas y el plan son del owner del grupo (<code class="k">KC03B1D</code>), con GRANTs
+        de tablas, secuencia, EXECUTE y BIND del plan a los integrantes.</li>
+  </ul>
 </section>
 
 <!-- ================================================== -->
-<section id="bugs">
-  <div class="eyebrow">07 · Los 8 bugs que enseñaron todo</div>
-  <h2>Bitácora de batalla (para la defensa)</h2>
-  <p>Cada abend nos llevó un eslabón más adentro de la cadena. Este es el mapa
-  síntoma → causa → lección:</p>
+<section class="panel" id="p-bugs" role="tabpanel" aria-labelledby="t-bugs">
+  <div class="eyebrow">Los 8 bugs que enseñaron todo</div>
+  <h2>Bitácora de batalla</h2>
+  <p>Cada abend nos llevó un eslabón más adentro de la cadena. Síntoma → causa → lección:</p>
   <div class="bugs">
     <div class="bug"><span class="sig">APCW</span>
       <h4>Cargaba el BIBMENU roto de otro grupo</h4>
@@ -389,11 +421,11 @@ CEMT SET PROGRAM(BIBCON4) NEWCOPY</pre>
 </section>
 
 <!-- ================================================== -->
-<section id="checklist">
-  <div class="eyebrow">08 · Si reinician la región</div>
+<section class="panel" id="p-checklist" role="tabpanel" aria-labelledby="t-checklist">
+  <div class="eyebrow">Si reinician la región</div>
   <h2>Checklist de reinstalación</h2>
   <p>Las <em>definiciones</em> quedan guardadas en el CSD, pero lo <em>instalado</em> puede
-  perderse cuando el admin recicla el CICS. Receta completa (terminal CICS):</p>
+  perderse cuando el admin recicla el CICS. Receta completa (terminal 3270):</p>
   <div class="check">
     <ol class="mono" style="font-size:13.5px">
       <li>CEDA INSTALL LIBRARY(GRUPO4) GROUP(GRUPO4)</li>
@@ -404,31 +436,35 @@ CEMT SET PROGRAM(BIBCON4) NEWCOPY</pre>
       <li>MEN4 <span style="color:var(--muted)">→ probar las 3 opciones</span></li>
     </ol>
   </div>
-</section>
-
-<!-- ================================================== -->
-<section id="estado">
-  <div class="eyebrow">09 · Estado y pendientes</div>
-  <h2>Dónde está parado el TP</h2>
-  <ul>
-    <li>✔ Batch completo (carga, mantenimiento, préstamos por lote, reportes).</li>
-    <li>✔ Menú, consulta paginada con filtros y préstamos/devoluciones online funcionando
-        contra DB2 (50 libros cargados).</li>
-    <li>⏳ Probar una devolución <strong>con multa</strong> (requiere un préstamo con fecha
-        límite vencida — se puede insertar por SQL para la demo).</li>
-    <li>⏳ Limpieza de miembros viejos del host (<span class="mono">&amp;PROG, BMENSET, ASMBMS,
-        BIBMENU, BIBCONS, MENUMAP</span>) — todo respaldado en el backup local.</li>
-  </ul>
-  <p>El detalle operativo completo, con la cronología de cada fix, está en
+  <p style="margin-top:14px">El detalle operativo completo, con la cronología de cada fix, está en
   <a href="HANDOFF.md"><strong>HANDOFF.md</strong></a>.</p>
 </section>
 
 <footer>
   Grupo 4 — Lenguaje Orientado a Negocios · UNLaM · 1C 2026 ·
-  z/OS del Marist College (usuarios KC03B1D / KC03B1E / KC03G23 / KC03G1C) ·
-  Actualizado: 08/07/2026
+  z/OS del Marist College · Actualizado: 08/07/2026
 </footer>
 
 </div>
+
+<script>
+  const tabs = document.querySelectorAll('nav.tabs button');
+  const panels = document.querySelectorAll('.panel');
+  function activate(tab){
+    tabs.forEach(t => t.setAttribute('aria-selected', t === tab ? 'true' : 'false'));
+    panels.forEach(p => p.classList.toggle('active', p.id === tab.getAttribute('aria-controls')));
+  }
+  tabs.forEach((tab, i) => {
+    tab.addEventListener('click', () => activate(tab));
+    tab.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const d = e.key === 'ArrowRight' ? 1 : -1;
+        const next = tabs[(i + d + tabs.length) % tabs.length];
+        next.focus(); activate(next);
+      }
+    });
+  });
+</script>
 </body>
 </html>
